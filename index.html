@@ -990,12 +990,13 @@ function fit(x0,x1,z0,z1,yb,p){                            // distance at which 
     (mx<.98&&top-bot<1.97-2*bar)?hi=d:lo=d;fit.mid=(top+bot)/2}
   d=hi;t.addScaledVector(u,(fit.mid+bar)*tv*d);
   Object.assign(goal,{a,p,d});goal.t.copy(t)}
-function setView(v){state.view=v;const s=SPREADS[state.spread];
+function setView(v){state.view=v;if(!innerWidth||!innerHeight)return ui();const s=SPREADS[state.spread];
   if(v==='both')fit(-3.2,3.2,-2.75,2.25,s.model?.6:.2,s.model?.6:.4);
   else if(v==='left')fit(-3.1,.06,-2.1,2.1,.2,.12);
   else fit(-.06,3.1,-2.1,2.1,s.model?.9:.2,s.model?.58:.12);
   ui()}
-function camStep(dt,snap){const k=snap||REDUCED?1:1-Math.exp(-dt*5.5);cur.t.lerp(goal.t,k);['a','p','d'].forEach(q=>cur[q]=lerp(cur[q],goal[q],k));
+function camStep(dt,snap){if(![cur.t.x,cur.t.z,cur.d,cur.p,cur.a].every(Number.isFinite)){cur.t.copy(goal.t);cur.a=goal.a;cur.p=goal.p;cur.d=goal.d}
+  const k=snap||REDUCED?1:1-Math.exp(-dt*5.5);cur.t.lerp(goal.t,k);['a','p','d'].forEach(q=>cur[q]=lerp(cur[q],goal[q],k));
   cam.position.set(cur.t.x+cur.d*Math.sin(cur.p)*Math.sin(cur.a),cur.t.y+cur.d*Math.cos(cur.p),cur.t.z+cur.d*Math.sin(cur.p)*Math.cos(cur.a));cam.lookAt(cur.t);scene.fog.near=cur.d+3;scene.fog.far=cur.d+19}
 function clampG(){goal.p=Math.min(1.38,Math.max(.03,goal.p));goal.d=Math.min(portrait()?30:17,Math.max(1.7,goal.d));goal.t.x=Math.min(3.4,Math.max(-3.4,goal.t.x));goal.t.z=Math.min(2.8,Math.max(-3,goal.t.z))}
 const ray=new THREE.Raycaster(),nd=new THREE.Vector2();
@@ -1074,7 +1075,8 @@ $('toc').innerHTML=SPREADS.map((s,i)=>(i===firstOf(s.m)?'<h3>'+(s.m&&s.m<7?'Modu
 $('toc').onclick=e=>{const n=e.target.dataset.n;if(n!=null){closeMenus();audio();go(+n,state.view==='both'?null:'left')}};
 $('view').onclick=e=>{const v=e.target.dataset.v;if(!v)return;closeMenus();setView(v==='reset'?state.view:v)};
 
-function resize(){const d=Math.min(devicePixelRatio||1,2);renderer.setPixelRatio(d);renderer.setSize(innerWidth,innerHeight,false);uPx.value=d;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();setView(state.view)}
+function resize(){if(!innerWidth||!innerHeight)return;                // opened in a hidden, zero-size window: wait for the real size
+  const d=Math.min(devicePixelRatio||1,2);renderer.setPixelRatio(d);renderer.setSize(innerWidth,innerHeight,false);uPx.value=d;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();setView(state.view)}
 let last=0,T=0;
 function tick(dt){stepTweens(dt);if(model&&stage.visible)model.update(T,dt);updateLabels();camStep(dt);renderer.render(scene,cam)}
 function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;T+=REDUCED?0:dt;tick(dt);requestAnimationFrame(frame)}
