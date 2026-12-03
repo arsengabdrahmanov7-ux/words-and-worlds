@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Words & Worlds</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;0,800;1,400;1,700;1,800&family=Alegreya+Sans:wght@500;800&family=Caveat:wght@400;700&display=swap">
+<style>
+/* layout: a full-screen desk with an open book; two paper capsules float at the top */
+:root{--desk:#24130b;--paper:#f8eeda;--ink:#2b211a;--red:#9c2b23;--soft:#6d5a48;
+ --text:Alegreya,Georgia,serif;--caps:"Alegreya Sans",system-ui,sans-serif;--hand:Caveat,cursive;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--desk);color:var(--ink);font-family:var(--text);overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+[hidden]{display:none!important}
+.cap{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:2px;background:var(--paper);border-radius:26px;padding:4px;box-shadow:0 3px 14px rgba(0,0,0,.35);min-height:48px}
+#nav{left:max(12px,env(safe-area-inset-left,0px))}#tools{right:max(12px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.cap button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.cap button:hover:not(:disabled),.cap button[aria-expanded=true]{background:rgba(120,80,30,.14)}
+button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+button:disabled{opacity:.28;cursor:default}
+.cap svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#snd.off .w{display:none}#snd:not(.off) .x{display:none}
+.info{min-width:0;padding:0 6px;line-height:1.12}
+.row{display:flex;align-items:center;gap:8px;font:800 11px/1.3 var(--caps);letter-spacing:.1em;text-transform:uppercase;color:var(--red);white-space:nowrap}
+#part{color:var(--soft);letter-spacing:.02em}
+#dots{display:flex;gap:4px}#dots i{width:7px;height:7px;border-radius:50%;border:1px solid var(--soft)}#dots .was{background:var(--soft)}#dots .on{background:var(--red);border-color:var(--red)}
+#ttl{font-weight:700;font-size:16px;max-width:min(320px,36vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));background:var(--paper);border-radius:14px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.45);width:min(330px,calc(100vw - 32px));max-height:calc(100% - 90px);overflow:auto}
+.menu h3{font:800 12px/1 var(--caps);letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin:12px 10px 4px}
+.menu button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;font-size:17px;line-height:1.2}
+.menu button:hover{background:rgba(120,80,30,.12)}.menu button[aria-current=true]{font-weight:800;box-shadow:inset 0 0 0 1.5px var(--red)}
+#card{position:fixed;width:min(340px,calc(100vw - 24px));background:#fffaf0;border:1.5px solid var(--ink);padding:16px 20px;box-shadow:0 10px 34px rgba(0,0,0,.4);transform:rotate(-.6deg)}
+#card h2{margin:0 0 6px;font-size:22px;line-height:1.1}#card p{margin:0;font-size:18px;line-height:1.35}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--paper);padding:10px 18px;border-radius:22px;font-size:17px;box-shadow:0 4px 18px rgba(0,0,0,.4);max-width:calc(100vw - 32px)}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#e8cfa4;font:400 34px var(--hand);pointer-events:none}
+@media(max-width:560px){.cap button{width:34px;height:40px}#dots{display:none}#ttl{font-size:14px;max-width:24vw}.info{padding:0 2px}}
+</style>
+</head><body>
+<canvas id="c" tabindex="0" aria-label="Interactive 3D textbook. Use the left and right arrow keys to turn pages."></canvas>
+<nav id="nav" class="cap" aria-label="Pages">
+ <button id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+ <div class="info" aria-live="polite"><div class="row"><span id="kick"></span><span id="part"></span><span id="dots" aria-hidden="true"></span></div><div id="ttl"></div></div>
+ <button id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</nav>
+<div id="tools" class="cap">
+ <button id="play" aria-label="Play" title="Play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+ <button id="bToc" aria-label="Contents" title="Contents" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+ <button id="snd" aria-label="Sound" title="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+ <button id="bView" aria-label="View" title="View" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button>
+</div>
+<div id="toc" class="menu" hidden></div>
+<div id="view" class="menu" hidden><button data-v="both">Whole spread</button><button data-v="left">Left page</button><button data-v="right">Right page</button><button data-v="reset">Reset rotation</button></div>
+<div id="card" role="note" hidden><h2 id="cardT"></h2><p id="cardP"></p></div>
+<div id="toast" role="status" hidden></div>
+<div id="load">Opening the book…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   BOOK CONTENT. Edit the texts here.
+   **bold**  _italic_
+   ============================================================ */
+const BOOK_TITLE = 'Words & Worlds';
+const DESK_TEXT  = 'Words & Worlds';      // the words burned into the desk: put your own name or @nick here
+
+const SOURCE_NOTE = '_The course material names Smithsonian Magazine (American Cultural Icons) as the source. Check the exact quotation before you cite it._';
+
+const MODULES = ['Start','Time','Newcastle','Bonnie & Clyde','Blue','Speaking','Writing','Quiz'];
+
+/* small explanation cards that open when a key phrase is tapped */
+const CARDS = {
+  time:['Time is money','A metaphor. English speaks about time with money words: we _save_ time, _spend_ time, _invest_ time and _waste_ time.'],
+  coal:['Coals → Newcastle','Newcastle upon Tyne sold coal to the whole country. Bringing coal there was pointless: the town already had more than enough.'],
+  names:['a modern-day Bonnie and Clyde','Look at the article **a**. Two personal names now work like a common noun. Linguists call this _appellativization_.'],
+  blue:['BLUE ≠ КӨК','The dictionary gives one translation. Culture gives different pictures: sadness, nobility and rarity in English; sky, spirit, spring and freedom in Kazakh.'],
+  talk:['words ≠ meaning','**Literal meaning** is what the words say. **Intended meaning** is what the speaker wants. **Implicature** is the meaning the listener must work out.'],
+  write:['may · might · seem · suggest','These are **hedges**. They make a claim careful. In English academic writing careful does not mean weak. It means honest.']
+};
+
+/* verdict line under a flap */
+const V = id => () => {
+  const a = ASK[id], p = state.pick[id];
+  return [['hand', p==null ? 'Tick a box first, then compare.' : p===a ? 'Your prediction was right ✓' : 'You chose '+'ABC'[p]+'. The answer is '+'ABC'[a]+'.']];
+};
+const ASK = {p1:1,p2:2,p3:1,p4:0,p5:2,p6:1, q1:0,q2:1,q3:2,q4:1,q5:0,q6:2,q7:1};
+
+const predict = (id,q,opts,why,task) => [
+  ['red','Predict'],['ask',id,q,opts],['sp',14],
+  ['row',[.235,.765],
+    [['red','Task'],['hand',task,.84]],
+    [['flap','f'+id.slice(1),'Why?','Lift the flap to see the answer',[['p',why,.92],V(id)],{hand:'from here',min:190}]]]
+];
+
+const SPREADS = [
+/* ───────── 0 ───────── */
+{m:0,t:'Contents',model:'globe',
+ L:[['kick','English · Grade 9 · Level B1'],['h',BOOK_TITLE,1.5],
+  ['lead','How language keeps culture: English, Kazakh and Russian side by side. Tap a module to open it.'],['sp',10],
+  ['red','Contents'],
+  ['toc',[[1,'Module 1','The concept of TIME'],[2,'Module 2','To carry coals to Newcastle'],[3,'Module 3','Proper names: Bonnie and Clyde'],[4,'Module 4','Holidays and cultural codes: BLUE – КӨК'],[5,'Module 5','Culture in spoken interaction'],[6,'Module 6','Written genres and academic discourse'],[7,'Quiz','Seven questions, seven flaps']]],
+  ['sp',14],['red','How to use this book'],
+  ['li',['**Drag** to turn the book. **Scroll** or **pinch** to come closer.','**Double tap** a page to read it. Double tap again to go back.','**Tap** boxes, circled words, flaps and models.','The **blue bead** is always the meaning. Watch where it goes.']]],
+ R:{fig:'Fig. 0. One idea, three languages',legend:['English','Kazakh','Russian','the globe'],hint:'Tap the globe to turn it. Choose a word below.',label:'Word:',modes:['time','blue','friend']}},
+
+/* ───────── 1 TIME ───────── */
+{m:1,t:'The concept of TIME',model:'scales',
+ L:[['kick','Module 1'],['h','The concept of TIME'],
+  ['lead','Time is a universal but culturally significant concept. Every person experiences time, but different cultures understand, value and organize it in different ways.'],
+  ['red','Key phrase'],['phrase','Time = money','time','tap the phrase for a note'],
+  ['red','Key theoretical terms'],
+  ['p','**Linguocultureme** – a language unit that reflects cultural values, traditions and national identity.'],
+  ['p','**Linguocultural field** – a group of words, expressions, idioms, metaphors and proverbs connected with one cultural concept.'],
+  ['p','**Linguistic worldview** – the way people perceive and understand the world through their native language.'],
+  ...predict('p1','English says time is money. What does Kazakh say?',['Time is the same as gold','Time is dearer than gold','Time is cheaper than gold'],'**Уақыт – алтыннан қымбат.** Time is more precious than gold. Gold can be earned again, but lost time is never found again.','How do you “spend” time? Write 3 sentences.')],
+ R:{fig:'Fig. 1. What does time weigh?',legend:['time','gold coins','the balance'],hint:'Tap the coins to add one. Tap the hourglass to turn it.',label:'Culture:',modes:['English','Kazakh','Russian']}},
+
+{m:1,t:'Words and idioms of TIME',
+ L:[['red','1 · Theoretical background'],['h2','One concept, three views'],
+  ['p','In **English**, the expression “Time is money” reflects a practical attitude towards time. It suggests that time is a valuable resource that should not be wasted.'],
+  ['p','In **Kazakh** culture, time is often associated with life experience, patience, destiny and the natural rhythm of life. Traditional expressions demonstrate that time should be respected and used wisely.'],
+  ['p','In **Russian**, time is often associated with discipline, opportunity, patience and the importance of choosing the right moment.'],
+  ['sp',8],['red','2 · Linguocultural field of TIME'],
+  ['p','The field includes lexical units, idioms, proverbs, metaphors and cultural associations.'],
+  ['h3','A. Lexical units'],
+  ['tbl',[.32,.34,.34],['English','Kazakh','Russian'],[['Time','Уақыт','Время'],['Past','Өткен шақ','Прошлое'],['Present','Осы шақ','Настоящее'],['Future','Келер шақ','Будущее'],['Deadline','Соңғы мерзім','Крайний срок'],['Punctuality','Уақыттылық','Пунктуальность'],['Delay','Кешігу','Опоздание'],['Opportunity','Мүмкіндік','Возможность'],['Lifetime','Өмір бойы','Вся жизнь']]]],
+ R:[['h3','B. Idioms and expressions'],['p','_Say the idiom in Kazakh and Russian. Then lift the flap and check._'],['sp',6],
+  ...[['t1','Time is money','Time is valuable and should not be wasted.','Уақыт – алтыннан қымбат.','Время – деньги.'],
+   ['t2','Time flies','Time passes very quickly.','Уақыт зымырап өтеді.','Время летит.'],
+   ['t3','Better late than never','It is better to do something late than not do it at all.','Ештен кеш жақсы.','Лучше поздно, чем никогда.'],
+   ['t4','A stitch in time saves nine','Solving a problem early prevents bigger problems later.','Ауруын жасырған өледі. _(Related idea, not a direct equivalent.)_','Не откладывай на завтра то, что можно сделать сегодня.'],
+   ['t5','Kill time','To spend time doing something while waiting.','Уақыт өткізу.','Убивать время.']
+  ].flatMap(([id,e,m,k,r])=>[['row',[.45,.55],[['h3',e],['p',m]],[['flap',id,'Kazakh · Russian','lift',[['p','**Kazakh:** '+k,.9],['p','**Russian:** '+r,.9]],{hinge:'o',min:150}]]],['sp',16]])]},
+
+{m:1,t:'Proverbs, metaphors, comparison',
+ L:[['h3','C. Proverbs'],
+  ['tbl',[.35,.33,.32],['English','Kazakh','Russian'],[['Time and tide wait for no man.','Уақыт ешкімді күтпейді.','Время никого не ждёт.'],['There is a time for everything.','Әр нәрсенің өз уақыты бар.','Всему своё время.'],['Lost time is never found again.','Өткен уақыт қайтып келмейді.','Потерянного времени не вернуть.'],['Make hay while the sun shines.','Темірді қызған кезде соқ.','Куй железо, пока горячо.']]],
+  ['p','These proverbs demonstrate that all three cultures recognize the importance of time, taking opportunities and acting at the right moment.'],
+  ['sp',10],['h3','D. Metaphors and cultural associations'],['p','Time is often represented through metaphors.'],
+  ['tbl',[.38,.62],['Metaphor','Meaning'],[['Time is money.','Time is a valuable resource.'],['Time is a river.','Time flows continuously.'],['Time is a thief.','Time takes away youth and opportunities.'],['Time is a healer.','Emotional pain becomes weaker with time.'],['Time is a journey.','Life moves from the past to the future.']]]],
+ R:[['red','3 · Comparative linguocultural analysis'],['p','The same concept can reflect different cultural values.'],
+  ['tbl',[.22,.26,.26,.26],['Aspect','English','Kazakh','Russian'],[['Main association','Money, productivity','Life, experience, patience','Life, opportunity, discipline'],['Time perception','Often planned and scheduled','Traditionally more flexible and event-oriented','Often connected with planning and punctuality'],['Important value','Efficiency','Wisdom and patience','Responsibility'],['Typical expression','Time is money','Уақыт – алтыннан қымбат','Время – деньги'],['Attitude to the past','Learning from experience','Respect for ancestors and history','Memories and experience'],['Attitude to the future','Goals and achievements','Hope and destiny','Planning and expectations']]],
+  ['red','Important cultural observation'],
+  ['li',['**English:** time is frequently conceptualized as a resource that can be saved, spent, invested or wasted.','**Kazakh:** time can be associated with patience, life experience, respect for elders and the right moment for an action.','**Russian:** time is often conceptualized through opportunity, personal responsibility and the importance of timely action.']],
+  ['p','_These are broad cultural tendencies, not fixed characteristics of every English-, Kazakh- or Russian-speaking person._']]},
+
+/* ───────── 2 NEWCASTLE ───────── */
+{m:2,t:'To carry coals to Newcastle',model:'cart',
+ L:[['kick','Module 2'],['h','To carry coals to Newcastle'],
+  ['lead','Why would anyone call it foolish to bring coal to a town? The dictionary cannot tell you. History can.'],
+  ['red','Key phrase'],['phrase','Coals → Newcastle','coal','tap the phrase for a note'],
+  ['red','Linguistic and cultural input'],
+  ['p','**Literal (dictionary) meaning** – to transport black mineral fuel to a city in North East England.'],
+  ['p','**Actual cultural meaning** – to do something completely pointless by bringing something to a place that already has an abundance of it.'],
+  ...predict('p2','Your friend gives a box of apples to an apple farmer. What can you say?',['It’s once in a blue moon.','It’s out of the blue.','That’s coals to Newcastle!'],'The farmer has plenty of apples already, so the present is pointless, like coal for a coal town.','Invent a Kazakhstani version with a city from your region.')],
+ R:{fig:'Fig. 2. A pointless delivery',legend:['the cart','the load','the place that has plenty'],hint:'Tap the cart to send it.',label:'Load:',modes:['coals','samovar','firewood','fish']}},
+
+{m:2,t:'Beyond the dictionary',
+ L:[['red','2 · Linguocultural analysis'],['h2','Beyond the dictionary'],
+  ['h3','Historical realia and cultural connotation'],
+  ['p','A learner who only looks up the words _carry_, _coals_ and _Newcastle_ in a dictionary will not understand why this action is foolish.'],
+  ['p','The cultural meaning relies on British industrial history. From the Middle Ages through the 19th century, **Newcastle upon Tyne** was England’s primary coal-mining and coal-exporting hub.'],
+  ['sp',8],['h3','Symbolic significance'],
+  ['p','Today, Newcastle is a modern university and service city rather than a coal town, yet the phrase survives as a **linguistic time capsule**. It encodes Britain’s Industrial Revolution into everyday speech and symbolizes redundant effort.'],
+  ['sp',10],['red','Word help'],
+  ['tbl',[.32,.68],['Word','In simple English'],[['abundance','a very large quantity of something'],['hub','the central, most important place'],['redundant','not needed, because there is already enough'],['realia','real things and places that belong to one culture']]]],
+ R:[['red','3 · Cross-cultural comparison'],['h2','England, Russia, Kazakhstan'],['p','_Same idea, different pictures. Guess the picture first._'],['sp',8],
+  ['h3','England'],['flap','n1','Which picture?','industry and geography',[['p','An **industrial and geographic** image: coals + Newcastle.'],['p','“Giving her a cookbook is like carrying coals to Newcastle.”']],{min:150}],['sp',16],
+  ['h3','Russia'],['flap','n2','Which picture?','craft and geography',[['p','A **craft and geographic** image: «Ехать в Тулу со своим самоваром», to bring a samovar to Tula, a town historically famous for samovar production.']],{min:150}],['sp',16],
+  ['h3','Kazakhstan'],['flap','n3','Which picture?','nature',[['p','**Nature-based** metaphors rather than city names: «Суға балық сату» (selling fish to the water) or «Орманға отын тасу» (carrying firewood into the forest). They reflect a nomadic worldview closely tied to the natural environment.']],{min:150}],
+  ['sp',14],['red','Task'],['hand','Draw all three pictures. Explain each one in two sentences.']]},
+
+/* ───────── 3 BONNIE & CLYDE ───────── */
+{m:3,t:'Bonnie and Clyde',model:'car',
+ L:[['kick','Module 3'],['h','Bonnie and Clyde'],
+  ['lead','Proper names as carriers of cultural memory. How did two bank robbers become a symbol of loyalty?'],
+  ['red','Key phrase'],['phrase','a modern-day Bonnie and Clyde','names','tap the phrase for a note',.8],
+  ['red','Key ideas'],
+  ['p','**Precedent name** – a well-known name that carries a whole story and can be used as a symbol.'],
+  ['p','**“Partners in crime, like Bonnie and Clyde”** · **“A modern-day Bonnie and Clyde”** · **“Bonnie and Clyde vibes”** – associated phraseological units.'],
+  ...predict('p3','“My best friend and I are like Bonnie and Clyde.” What does it mean today?',['We rob banks.','We always support each other.','We are famous actors.'],'In everyday speech the name has lost its literal criminal meaning. It expresses unconditional loyalty, solidarity and shared adventure.','Who are your “partners in crime”? Tell a story.')],
+ R:{fig:'Fig. 3. How a name changes its meaning',legend:['Bonnie and Clyde','their car','what the name points to'],hint:'Tap the car to start it. Change the time below.',label:'Time:',modes:['1930s','1967','today']}},
+
+{m:3,t:'Reading: the original and the adapted text',
+ L:[['red','1 · Learning objectives'],['p','By the end of this module, you will be able to:'],
+  ['li',['**define** precedent names and identify their features, using Bonnie and Clyde as a case study;','**decode** how Bonnie and Clyde shifted from historical bank robbers to a contemporary symbol of loyalty and rebellion;','**recognize, interpret and use** _Bonnie and Clyde_ and _partners in crime_ in real communication.']],
+  ['sp',10],['red','2 · Linguistic and cultural input'],['h2','Adapted text · B1+'],
+  ['p','During the Great Depression of the 1930s, bank robbers Bonnie Parker and Clyde Barrow became famous across America. Many people saw them not only as criminals, but as rebellious outlaws fighting against an unfair system.',1.06],
+  ['p','Today, the names “Bonnie and Clyde” have moved beyond history books. In everyday English, people use them to describe loyal “partners in crime”: either a romantic couple or two best friends who always support each other.',1.06]],
+ R:[['h2','Source text · advanced'],['p','_SOURCE_NOTE_',.84],
+  ['p','During the Great Depression, Bonnie Parker and Clyde Barrow captured the American imagination not merely as ruthless outlaws, but as rebellious folk antiheroes defying a broken economic system. Decades later, their names have transcended criminal history to become shorthand for fiercely loyal “partners in crime” – whether referring to romantic couples or inseparable best friends.'],
+  ['sp',8],['red','Adaptation rationale'],['p','Advanced words were replaced with clear B1+ words. The history (the 1930s Great Depression) and the modern meaning (loyal partners in crime) stayed the same. _Cover the right column and guess._'],
+  ['tbl',[.54,.46],['Source text','Adapted text'],[['captured the American imagination','became famous'],['merely','only'],['ruthless outlaws','criminals'],['defying','fighting against'],['transcended','moved beyond'],['shorthand for','people use them to describe']]]]},
+
+{m:3,t:'Cultural decoding',
+ L:[['red','3 · Linguocultural and onomastic analysis'],
+  ['h3','1. Where does the name come from?'],
+  ['p','**Historical and biographical source**, reinforced by pop culture and cinema. _Romeo and Juliet_ are purely literary names. Bonnie and Clyde come from real American history: Bonnie Parker and Clyde Barrow were Great Depression outlaws, active in 1931–1934. Later they were mythologized by Hollywood (the 1967 film _Bonnie and Clyde_) and by music.'],
+  ['sp',6],['h3','2. Differential features of precedent names'],
+  ['li',['**Universal recognizability.** The name is instantly recognized across English-speaking cultures (and globally) without historical explanation.','**Evaluative and emotional connotation.** It has a romanticized, adventurous and slightly rebellious tone, rather than a purely negative criminal one.','**Appellativization (deonymization).** It shifts from two specific people to a generalized cultural symbol used with articles or comparisons: “a modern-day Bonnie and Clyde”, “We are like Bonnie and Clyde”.']]],
+ R:[['h3','3. Cultural decoding and contemporary function'],
+  ['tbl',[.3,.7],['Step','Meaning'],[['Original reference','Violent bank robbers during the US economic crisis of the 1930s.'],['Symbolic, figurative meaning','In American cultural memory the duo became romanticized folk antiheroes: “outlaw lovers against the world”.'],['Contemporary use','In everyday speech, social media captions and pop songs: unconditional loyalty, solidarity and shared adventure between romantic partners or close friends.']]],
+  ['red','4 · American vs Kazakh and Russian'],
+  ['p','Because of global cinema and music, _Bonnie and Clyde_ is widely understood in Kazakhstan and Russia as an inseparable, rebellious couple. Native cultural memory, however, romanticizes different “noble outlaws” and loyal companions.',.95],
+  ['flap','b1','Kazakh culture','Who is the hero?',[['p','Witty, solo tricksters who challenge greedy elites, such as **Aldar Kose (Алдар Көсе)**, or heroic pairs bound by sacred friendship and loyalty (**адал достық**), rather than romanticized bank robbers.',.92]],{min:140}],['sp',14],
+  ['flap','b2','Russian culture','Who is the hero?',[['p','Charismatic, clever adventurers like **Ostap Bender (Остап Бендер)**, “the great schemer”, or rebellious folk figures like **Stepan Razin (Степан Разин)**. Rebellion is tied to social freedom, not to a romantic duo.',.92]],{min:140}]]},
+
+/* ───────── 4 BLUE ───────── */
+{m:4,t:'BLUE – КӨК',model:'blue',
+ L:[['kick','Module 4 · Holidays and cultural codes'],['h','BLUE – КӨК'],
+  ['lead','Why can one colour mean sadness, aristocracy or rarity in one culture, and spirituality, freedom or the sky in another?'],
+  ['red','Key phrase'],['phrase','BLUE ≠ КӨК','blue','tap the phrase for a note'],
+  ['red','Key theoretical terms'],
+  ['p','**Colour cultural code** – a system of meanings, associations and values connected with colours in a particular culture.'],
+  ['p','**Colour symbolism** – the emotions, ideas and cultural values represented by colours.'],
+  ...predict('p4','Which language often uses the colour blue to express sadness?',['English','Kazakh','both'],'**Feel blue, have the blues.** Kazakh expressions often use images of the heart and soul instead: _көңілі түсу_, _жаны жабырқау_.','Find КӨК in a Nauryz song or wish. What does it mean there?')],
+ R:{fig:'Fig. 4. Two worlds of one colour',legend:[],hint:'Tap any object to hear its story.',label:'World:',modes:['BLUE','КӨК']}},
+
+{m:4,t:'Theory and BLUE idioms',
+ L:[['h2','How the colour BLUE speaks'],
+  ['p','**Main idea.** We explore how the colour BLUE (синий / голубой – көк) is represented in English and Kazakh cultures through idioms, expressions, historical traditions, national symbols and cultural associations. We do not simply translate idioms. We ask _why_ the meanings differ.'],
+  ['red','1 · Theoretical background'],
+  ['p','**Colour symbolism.** Blue can symbolize sadness in English expressions and freedom in Kazakh national symbolism.'],
+  ['p','**Colour-related idioms** are fixed expressions containing colour words that have figurative meanings.'],
+  ['p','**Linguocultural perspective** means studying language together with the history, traditions, beliefs and worldview of its speakers.'],
+  ['red','2 · Linguocultural field of BLUE'],['h3','A. English colour-related idioms'],
+  ['tbl',[.31,.31,.38],['Idiom','Meaning','Associations'],[['Blue blood','Aristocratic or noble origin','Social status, prestige, ancestry, privilege'],['Feel blue / have the blues','To feel sad or depressed','Melancholy, loneliness, emotional suffering'],['Once in a blue moon','Something that happens very rarely','Rarity, uniqueness, unusual events'],['Out of the blue','Something happens unexpectedly','Surprise, unpredictability, sudden changes']]]],
+ R:[['h3','B. Detailed linguocultural analysis'],['h2','1. Blue blood'],
+  ['li',['**Denotative meaning:** blood that is blue.','**Figurative meaning:** a person who comes from an aristocratic or noble family.','**Cultural connotations:** prestige, social hierarchy, noble ancestry and privilege.','**Historical background:** associated with the Spanish phrase _sangre azul_. It became linked to Spanish aristocratic families. A popular explanation refers to their pale skin, through which blue veins were visible. However, the precise origin is debated.','**Symbolic meaning:** blue represents noble origin and inherited social status.','**Cultural values:** family lineage, ancestry and social position.']],
+  ['flap','k1','In Kazakh','Which word is similar?',[['p','**Ақсүйек** (“white bone”) can be compared with _blue blood_: both are connected with noble ancestry and historical social status. Their historical backgrounds are different.',.95]],{min:140}]]},
+
+{m:4,t:'Feel blue · Blue moon · Out of the blue',
+ L:[['h2','2. Feel blue / have the blues'],
+  ['li',['**Denotative meaning:** to feel or experience the colour blue.','**Figurative meaning:** to feel sad, unhappy or depressed.','**Cultural connotations:** loneliness, sadness, melancholy and emotional suffering.','**Historical background:** the word _blues_ became strongly connected with African American musical traditions, particularly music expressing hardship, sadness and personal experiences. The popular maritime explanation (blue flags and mourning) is not firmly established.','**Symbolic meaning:** blue represents sadness and emotional difficulties.','**Cultural values:** emotional expression and the importance of music in communicating feelings.']],
+  ['flap','k2','In Kazakh','Heart, soul or colour?',[['p','**Көңілі түсу. Жаны жабырқау. Іші мұңға толу.**'],['p','English uses a colour to express sadness, while Kazakh expressions often use images of the heart, soul and inner emotional state.',.95]],{min:140}]],
+ R:[['h2','3. Once in a blue moon'],
+  ['li',['**Denotative:** once during a blue moon. **Figurative:** something that happens very rarely.','**Connotations:** rarity, uniqueness and unusual events.','**History:** the modern popular astronomical meaning is the second full moon in one calendar month. Particles from volcanic eruptions or large fires can also make the Moon appear blue. The idiom has older historical uses.','**Symbol:** something unusual and exceptional. **Values:** the uniqueness of events, appreciation of rare opportunities.']],
+  ['flap','k3','In Kazakh','How rare is it?',[['p','**Жүз жылда бір. Өте сирек. Сирек кездесетін құбылыс.** English uses an unusual astronomical image, whereas Kazakh can use exaggeration of time.',.95]],{min:110}],['sp',12],
+  ['h2','4. Out of the blue'],
+  ['li',['**Denotative:** coming from the blue sky. **Figurative:** happening suddenly and unexpectedly.','**Connotations:** surprise, uncertainty and unpredictability.','**History:** something suddenly appears from a clear blue sky, like unexpected thunder.','**Symbol:** the blue sky is an unexpected event. **Values:** awareness that life can bring unpredictable situations.']],
+  ['flap','k4','In Kazakh','Is the sky there too?',[['p','**Көк аспаннан түскендей. Күтпеген жерден. Ойламаған жерден.** An interesting similarity: both languages can use the image of the sky to express unexpected events.',.95]],{min:110}]]},
+
+{m:4,t:'BLUE vs КӨК',
+ L:[['red','3 · Cross-cultural comparison'],['h2','BLUE vs КӨК'],['p','The colour BLUE has different meanings depending on cultural context.'],
+  ['h3','A. English cultural associations'],
+  ['li',['**Sadness:** feel blue, have the blues.','**Aristocracy:** blue blood.','**Rarity:** once in a blue moon.','**Unexpected situations:** out of the blue.','**Calmness and trust:** blue is also used in branding and everyday symbolism to communicate reliability and peace.']],
+  ['sp',8],['h3','B. Kazakh cultural associations'],['p','In Kazakh culture, КӨК has several important meanings.'],
+  ['tbl',[.34,.66],['Expression','Cultural meaning'],[['Көк Тәңірі','Eternal sky, spirituality and divine power'],['Көк байрақ','Independence, unity and peaceful sky'],['Көк аспан','Freedom, openness and harmony'],['Көктем','Spring, renewal and new life'],['Көк дала','Nature, homeland and the steppe']]]],
+ R:[['h3','C. Main comparison'],
+  ['tbl',[.28,.36,.36],['Aspect','English: BLUE','Kazakh: КӨК'],[['Emotional meaning','Sadness, melancholy','Peace, harmony'],['Historical association','Aristocracy','Tengri worldview'],['Nature','Blue moon, sky','Sky, steppe, spring'],['Social meaning','Noble ancestry','Spiritual and national identity'],['Symbolism','Rarity, prestige, sadness','Freedom, unity, renewal']]],
+  ['sp',8],['red','Important observation'],
+  ['p','English BLUE has many meanings in idiomatic expressions, while Kazakh КӨК has strong associations with the natural world, traditional beliefs and national identity. However, both languages use the colour of the sky in culturally meaningful ways.'],
+  ['sp',8],['red','Task'],['hand','Choose another colour (ақ / white, қызыл / red). Make your own comparison table with three rows.']]},
+
+/* ───────── 5 SPEAKING ───────── */
+{m:5,t:'Culture in spoken interaction',model:'talk',
+ L:[['kick','Module 5'],['h','Culture in spoken interaction'],
+  ['lead','Politeness, directness and indirectness. How can good grammar still lead to a misunderstanding?'],
+  ['red','Key phrase'],['phrase','words ≠ meaning','talk','tap the phrase for a note'],
+  ['red','Key ideas'],
+  ['p','**Implicature** – a meaning that is not said directly but is understood from the context.'],
+  ['p','**Pragmatic failure** – it happens when speakers apply their native cultural rules to a foreign language.'],
+  ...predict('p5','“We should totally grab coffee sometime!” What is it?',['an invitation for tomorrow','an order','a friendly goodbye'],'The word **sometime** is the signal. There is no day and no place, so it is social warmth, not a plan. You can ask: “Great! Are you free on Friday?”','Act out situation A, B or C. Then repair it.')],
+ R:{fig:'Fig. 5. Three misunderstandings',legend:['the English speaker','the Kazakhstani student','the key to the situation'],hint:'Tap a person to see what happens next.',label:'Situation:',modes:['A','B','C']}},
+
+{m:5,t:'Three intercultural scenarios',
+ L:[['red','1 · Learning objectives'],['p','By the end of this module, you will be able to:',.95],
+  ['li',['**analyze** the gap between literal meaning, speaker’s intention and conversational implicature in different contexts;','**compare** politeness strategies, small talk, forms of address, time and space perceptions and non-verbal cues in English-speaking cultures (UK, US, Australia) and in Kazakh and Russian cultures;','**diagnose** pragmatic failure in intercultural dialogues and apply repair strategies through role-plays and case studies.'],.95],
+  ['sp',4],['red','2 · Communicative situations'],
+  ['h3','Situation A · Indirectness and implicature (UK / Kazakhstan)'],
+  ['p','A British university tutor gives feedback to a student from Astana on an essay draft.'],
+  ['p','**Tutor:** “You’ve raised some fascinating points here! I wonder if it might be worth tightening the main argument just a tiny bit before submission?”'],
+  ['p','**Student’s literal interpretation:** “My points are fascinating, so the essay is basically ready; tightening the argument is just a minor optional thought.”'],
+  ['flap','s1','Actual intention','What does the tutor really want?',[['p','The essay lacks a clear thesis and requires **major revision** before submission.']],{min:130}]],
+ R:[['h3','Situation B · Small talk, forms of address and space (Australia / Kazakhstan)'],
+  ['p','An exchange student from Kazakhstan meets an Australian internship supervisor in Sydney.'],
+  ['p','**Supervisor:** “G’day, mate! Call me Liam, no need for ‘Mr. Vance.’ How’s your weekend treating you?”'],
+  ['p','**Student** stands very close (35 cm), addresses him formally as “Sir / Mr. Vance”, and gives a 3-minute detailed account of personal family news. Liam steps back slightly, looking uncomfortable.'],
+  ['flap','s2','What went wrong?','Find three things',[['p','1. Distance: about 60–100 cm is usual. 2. Address: he asked to be called Liam. 3. Small talk: a short, light answer is enough.']],{min:130}],
+  ['sp',16],['h3','Situation C · Time and invitation rituals (US / Kazakhstan)'],
+  ['p','An American classmate says at the end of a seminar: “Hey, we should totally grab coffee sometime!”'],
+  ['p','**Kazakhstani student** waits all week expecting a specific time and place, feeling offended when the American never follows up.'],
+  ['flap','s3','Actual intention','Plan or ritual?',[['p','It is a **phatic closing ritual**: social warmth rather than a concrete time commitment.']],{min:130}]]},
+
+{m:5,t:'Pragmatic analysis and comparison',
+ L:[['red','3 · Linguocultural and pragmatic analysis'],
+  ['h3','1. Literal vs intended meaning'],
+  ['p','In Situation A, the tutor’s speech act has the _form_ of a compliment + a speculative question (“I wonder if…”). Its **illocutionary force** (the speaker’s intention) is a directive to rewrite the thesis. According to Grice’s **conversational implicature**, softeners such as “just a tiny bit” are conventional signals of critique.'],
+  ['h3','2. Politeness strategies (Brown and Levinson)'],
+  ['li',['**British English** relies on _negative politeness_: avoiding imposition and protecting the hearer’s “face” with hedges and indirectness.','**Australian English** relies on _positive politeness_ / egalitarianism: first names, _mate_ and casual greetings minimize status differences.']],
+  ['h3','3. Address, small talk, space and time'],
+  ['li',['**Forms of address:** refusing _Mr. / Sir_ in favour of _Liam_ reflects Anglo-Australian horizontal equality.','**Small talk and time:** “We should grab coffee sometime” is a phatic closing ritual, not a concrete commitment.','**Space (proxemics) and non-verbal cues:** stepping back signals a breach of the personal space bubble (approx. 60–100 cm). Avoiding prolonged staring and not interrupting are key non-verbal expectations.']],
+  ['h3','4. Pragmatic failure and prevention'],
+  ['p','It can be prevented by **metapragmatic awareness**: recognize indirectness markers (“I wonder if”, “sometime”) and ask polite clarification questions.']],
+ R:[['red','4 · Cross-cultural comparison'],
+  ['tbl',[.21,.395,.395],['Dimension','Anglo-Saxon cultures (UK / US / Australia)','Kazakh and Russian cultures'],[
+   ['Directness vs indirectness','High indirectness in criticism and requests; bluntness threatens “face”.','Higher directness in feedback and requests («Переделайте введение» / «Кіріспе бөлімін қайта жазыңыз»); directness signals honesty.'],
+   ['Politeness strategies','Negative politeness (hedging, modals: could, might) + egalitarian informality.','Positive politeness + hierarchical respect (Сіз / Вы, patronymics, kinship titles аға / әпке).'],
+   ['Small talk and invitations','Weather / weekend small talk; vague invitations (“Let’s hang out sometime”) = polite goodbye.','Genuine inquiries about family and health («Мал-жан аман ба?»); invitations usually imply real, concrete plans.'],
+   ['Time and space (proxemics)','Monochronic (strict punctuality); larger personal distance (arm’s length).','Polychronic tendencies in social life (flexible time for guests); closer physical proximity among friends.'],
+   ['Non-verbal communi- cation','Friendly social smile even with strangers; minimal physical contact.','Smile reserved for genuine warmth and acquaintances; warm handshakes and tactile hospitality.']]],
+  ['p','_These are broad tendencies. People are always individuals._',.9]]},
+
+/* ───────── 6 WRITING ───────── */
+{m:6,t:'Written genres and academic discourse',model:'quill',
+ L:[['kick','Module 6'],['h','Written genres and academic discourse'],
+  ['lead','How do we sound careful, clear and polite on paper? Different cultures answer differently.'],
+  ['red','Key phrase'],['phrase','may · might · seem · suggest','write','tap the phrase for a note',.85],
+  ['red','Key ideas'],
+  ['p','**Genre** – not just a text format, but a socially recognized way of communicating within a discourse community.'],
+  ['p','**Hedging** – careful language that shows academic caution and invites scholarly dialogue.'],
+  ...predict('p6','Which sentence sounds best in an English academic essay?',['This proves that phones are bad.','Phones may affect sleep in some teenagers.','Phones are terrible!!!'],'**may** is a hedge and **some teenagers** restricts the scope. A careful claim cannot be easily refuted.','Rewrite: “All students hate homework.” Use two hedges.')],
+ R:{fig:'Fig. 6. Two roads to the main argument',legend:['the quill','the inkwell','the road of the text'],hint:'Tap the quill to write. Tap the inkwell to add a hedge.',label:'Convention:',modes:['English','Kazakh and Russian']}},
+
+{m:6,t:'Discourse analysis and comparison',
+ L:[['red','Linguocultural and discourse analysis'],
+  ['h3','1. Genre and discourse community'],
+  ['p','A genre lives in a specific **discourse community** (e.g. Twitter/X users vs university scholars). Cultural conventions dictate structure. Anglo-Saxon academic writing follows a **linear, deductive** structure (thesis statement first → supporting evidence → conclusion) and places responsibility on the writer to be clear and explicit.'],
+  ['h3','2. Hedging and academic caution (epistemic modality)'],
+  ['p','In English academic culture, stating claims as 100% absolute facts (“This proves that…”, “British professors never…”) is considered unscientific and arrogant. Writers use hedging devices:'],
+  ['li',['**Modal verbs:** may, might, could, would','**Lexical verbs:** suggest, indicate, appear, seem, tend to','**Adverbs and adjectives:** possibly, potentially, largely, relatively, likely']],
+  ['h3','3. Restricting the scope of a claim'],
+  ['p','Good writers limit where their claim applies so that it cannot be easily refuted: “in certain university contexts”, “among first-year undergraduates”, “to some extent”.'],
+  ['h3','4. Authorial identity and academic politeness'],
+  ['p','Modern English academic prose balances objectivity (no emotional exclamation marks or slang) with a clear authorial voice (“This paper examines…” or “I argue that…” in humanities). Academic politeness helps to disagree without attacking the other scholar personally: “While Smith’s study offers valuable insights, it could be argued that…”']],
+ R:[['red','4 · Cross-cultural comparison'],['h3','Written conventions'],
+  ['tbl',[.21,.385,.405],['Feature','English academic convention','Kazakh and Russian academic convention'],[
+   ['Certainty and hedging','High reliance on hedging (may suggest, appears to); categorical claims are criticized.','Traditionally prefers authoritative certainty («Доказано, что…» / «Зерттеу нәтижесі дәлелдейді…»); excessive hedging can look like uncertainty.'],
+   ['Authorial identity','Uses “I” (in humanities / social sciences) or “This study…” to take personal responsibility for claims.','Prefers collective or impersonal forms («Мы считаем…», «В данной работе рассматривается…» / «Біздің ойымызша…»).'],
+   ['Text organi- zation','Strictly linear (topic sentence first in every paragraph; no digressions).','Often digressive or contextual (long historical / theoretical background before reaching the main argument).'],
+   ['Academic disagree- ment','Softened via concession + hedge (“Although X is valid, Y may offer a fuller explanation”).','Often more direct and polemical («Автор ошибочно полагает…» / «Автор қате пікір айтады…»).']]]]},
+
+/* ───────── QUIZ ───────── */
+{m:7,t:'Quiz',quiz:true,
+ L:[['h','Quiz'],['lead','Choose an answer, then lift the flap. After that the answer is locked.'],
+  ...quiz('q1',1,'What is a linguocultureme?',['a language unit that reflects culture','a grammar rule','a kind of dictionary'],'L'),
+  ...quiz('q2',2,'Which Kazakh expression is closest to “Time is money”?',['Ештен кеш жақсы.','Уақыт – алтыннан қымбат.','Темірді қызған кезде соқ.'],'L'),
+  ...quiz('q3',3,'“To carry coals to Newcastle” means…',['to work in a mine','to make a long journey','to do something pointless'],'L'),
+  ...quiz('q4',4,'“They are a modern-day Bonnie and Clyde.” Today it usually means…',['two dangerous criminals','two loyal partners','two old actors'],'L')],
+ R:[['sp',30],
+  ...quiz('q5',5,'“We meet once in a blue moon.” How often is it?',['very rarely','every month','every night'],'R'),
+  ...quiz('q6',6,'“Let’s hang out sometime!” In the US this is usually…',['a concrete plan','a complaint','a polite goodbye'],'R'),
+  ...quiz('q7',7,'Which sentence is well hedged?',['This proves that music helps.','Music may help some learners.','Everyone knows that music helps.'],'R'),
+  ['sp',20],['red','Your score'],['score']]}
+];
+
+function quiz(id,n,q,opts,side){
+  const f=[['flap',id,'Answer '+n,'tick first',()=>{
+      const p=state.pick[id],a=ASK[id];
+      return [['big','ABC'[a]],['hand',p==null?'no answer':p===a?'right ✓':'you: '+'ABC'[p],.95]]},{hinge:'o',min:200,small:1}]];
+  const t=[['ask',id,'**'+n+'.** '+q,opts]];
+  return [['row',side==='L'?[.22,.78]:[.78,.22],side==='L'?f:t,side==='L'?t:f],['sp',26]];
+}
+
+/* ============================================================
+   PAGE PAINTER: text layout on 1200×1656 canvases
+   ============================================================ */
+const PW=1200, PH=1656, INK='#2b211a', RED='#9c2b23', SOFT='#6d5a48', BLUEINK='#274b8f';
+const coarse = matchMedia('(pointer:coarse)').matches;
+const SS = coarse ? 1.25 : 1.6;                       // page texture resolution
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state = {open:{}, pick:{}, spread:0, view:'both', sound:true, busy:false};
+
+let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+
+const paperBg=(()=>{                                     // cream paper, noise, shadow at the spine
+  const c=cv(PW,PH),g=c.getContext('2d');
+  g.fillStyle='#f9ecd3';g.fillRect(0,0,PW,PH);
+  for(let i=0;i<60;i++){const x=rnd()*PW,y=rnd()*PH,r=80+rnd()*260,q=g.createRadialGradient(x,y,0,x,y,r);
+    const k=rnd()<.5?'210,165,100,':'255,250,235,';q.addColorStop(0,'rgba('+k+'.07)');q.addColorStop(1,'rgba('+k+'0)');g.fillStyle=q;g.fillRect(0,0,PW,PH)}
+  const d=g.getImageData(0,0,PW,PH),a=d.data;
+  for(let i=0;i<a.length;i+=4){const n=(rnd()-.5)*9;a[i]+=n;a[i+1]+=n;a[i+2]+=n}
+  g.putImageData(d,0,0);
+  g.strokeStyle='rgba(120,85,45,.07)';for(let i=0;i<500;i++){const x=rnd()*PW,y=rnd()*PH;g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd()*16-8,y+rnd()*9-4);g.stroke()}
+  let q=g.createLinearGradient(0,0,210,0);q.addColorStop(0,'rgba(70,40,15,.5)');q.addColorStop(.3,'rgba(90,55,20,.2)');q.addColorStop(1,'rgba(90,55,20,0)');
+  g.fillStyle=q;g.fillRect(0,0,210,PH);
+  q=g.createLinearGradient(PW-50,0,PW,0);q.addColorStop(0,'rgba(120,80,30,0)');q.addColorStop(1,'rgba(120,80,30,.14)');g.fillStyle=q;g.fillRect(PW-50,0,50,PH);
+  return c;
+})();
+
+function F(size,o={}){return (o.i?'italic ':'')+(o.b?'800 ':o.w?o.w+' ':'400 ')+size.toFixed(1)+'px '+(o.f||'Alegreya')+(o.f==='Caveat'?', cursive':o.f?', sans-serif':', Georgia, serif')}
+
+/* rich text with wrapping; returns the new y */
+function txt(P,str,x,y,w,size,o={}){
+  const g=P.g, lh=size*(o.lh||1.26), words=[];
+  let b=!!o.b,i=!!o.i;
+  str.split(/(\*\*|_)/).forEach(t=>{
+    if(t==='**'){b=!b;return} if(t==='_'){i=!i;return}
+    t.split(/(\s+)/).forEach(s=>{ if(!s)return; if(/^\s+$/.test(s))words.push({sp:1}); else words.push({s,b,i}) });
+  });
+  const units=[];let cur=null;                           // glue pieces without a space between them
+  words.forEach(q=>{if(q.sp){cur=null;return} if(!cur){cur=[];units.push(cur)} cur.push(q)});
+  g.font=F(size,o); const space=g.measureText(' ').width;
+  let line=[],lw=0;
+  const flush=()=>{ if(!line.length)return;
+    if(P.draw){let cx=o.align==='c'?x+(w-lw)/2:x; line.forEach((u,k)=>{ if(k)cx+=space;
+      u.forEach(q=>{g.font=F(size,{...o,b:q.b,i:q.i});g.fillStyle=o.c||INK;g.fillText(q.s,cx,y+size*.95);cx+=q.m})})}
+    y+=lh; P.lastW=lw; line=[];lw=0 };
+  units.forEach(u=>{let m=0;u.forEach(q=>{g.font=F(size,{...o,b:q.b,i:q.i});q.m=g.measureText(q.s).width;m+=q.m});
+    if(line.length&&lw+space+m>w)flush();
+    lw+=(line.length?space:0)+m; line.push(u)});
+  flush(); return y;
+}
+function caps(P,s,x,y,size){const g=P.g; if(P.draw){g.font=F(size,{f:'Alegreya Sans',b:1});g.fillStyle=RED;if('letterSpacing' in g)g.letterSpacing=(size*.14)+'px';g.fillText(s.toUpperCase(),x,y+size);if('letterSpacing' in g)g.letterSpacing='0px'} return y+size*1.5}
+
+function wobble(g,x,y,w,h,s=3){                         // hand-drawn circle around a word
+  g.beginPath();const n=40;for(let i=0;i<=n+4;i++){const a=-2.4+i/n*Math.PI*2,r=1+Math.sin(i*.9+s)*.025+i*.0018;
+    const px=x+w/2+Math.cos(a)*w/2*r,py=y+h/2+Math.sin(a)*h/2*r;i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}
+function arrow(g,x1,y1,x2,y2){const mx=(x1+x2)/2+(y2-y1)*.35,my=(y1+y2)/2-(x2-x1)*.12;g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo(mx,my,x2,y2);g.stroke();
+  const a=Math.atan2(y2-my,x2-mx);g.beginPath();g.moveTo(x2-15*Math.cos(a-.5),y2-15*Math.sin(a-.5));g.lineTo(x2,y2);g.lineTo(x2-15*Math.cos(a+.5),y2-15*Math.sin(a+.5));g.stroke()}
+
+/* closed flap face; also used as the texture of the 3D flap */
+function flapFace(g,f){
+  const {x,y,w,h,k}=f;g.save();g.translate(x,y);
+  g.fillStyle='#fbf0d8';g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(60,40,20,.65)';g.lineWidth=1.6;g.strokeRect(1,1,w-2,h-2);
+  g.setLineDash([9,7]);g.strokeStyle='rgba(60,40,20,.4)';g.strokeRect(11,11,w-22,h-22);g.setLineDash([]);
+  const P={g,draw:true}, pad=f.small?20:30;
+  let yy=caps(P,f.title,pad,f.small?26:28,(f.small?21:25)*k);
+  if(f.small){txt(P,f.sub,pad,yy+2,w-pad*2,33*k,{f:'Caveat',c:BLUEINK})}
+  else{ const s=f.hand?.56:.8; yy=txt(P,f.sub,pad,yy,w*s,(w<520?30:36)*k,{i:1});
+    if(w<520||!f.hand){} }
+  g.strokeStyle=BLUEINK;g.lineWidth=2.4;
+  if(f.hand){g.font=F(40*k,{f:'Caveat'});g.fillStyle=BLUEINK;g.fillText(f.hand,w-230,56);arrow(g,w-130,72,w-46,h-34)}
+  else arrow(g,w-74,h*.34,w-34,h-28);
+  g.restore();
+}
+
+const ROM=n=>n;
+function layout(P,blocks,x,y,w){
+  const g=P.g,k=P.k,B=34*k;
+  for(const b of blocks){ const [t,a,c,d]=b;
+    switch(t){
+    case 'sp': y+=a*k;break;
+    case 'kick': y=caps(P,a,x,y,24*k)+2*k;break;
+    case 'red': y=caps(P,a,x,y+10*k,23*k)+1*k;break;
+    case 'h': y=txt(P,a,x,y,w,70*k*(c||1),{b:1,lh:1.02})+14*k;break;
+    case 'h2': y=txt(P,a,x,y,w,46*k,{b:1,lh:1.1})+8*k;break;
+    case 'h3': y=txt(P,a,x,y+3*k,w,36*k,{b:1,lh:1.15})+4*k;break;
+    case 'lead': y=txt(P,a,x,y,w,37*k,{i:1,c:'#43352a'})+10*k;break;
+    case 'p': y=txt(P,a==='_SOURCE_NOTE_'?SOURCE_NOTE:a,x,y,w,B*(c||1))+9*k;break;
+    case 'hand': y=txt(P,a,x,y,w,42*k*(c||1),{f:'Caveat',c:BLUEINK,lh:1.02})+6*k;break;
+    case 'big': y=txt(P,a,x,y,w,66*k,{b:1,lh:1})+0;break;
+    case 'li': a.forEach(s=>{const z=B*(c||.97);if(P.draw){g.fillStyle=RED;g.font=F(z,{});g.fillText('–',x,y+z*.95)}y=txt(P,s,x+30*k,y,w-30*k,z)+6*k});y+=4*k;break;
+    case 'phrase':{const s=76*k*(d===undefined?1:1)*(b[4]||1),y0=y;y=txt(P,a,x+16*k,y,w-16*k,s,{w:500,lh:1.08});
+      const ww=Math.min(w,P.lastW+32*k);if(P.draw){g.fillStyle=SOFT;P.hits.push({x,y:y0,w:Math.max(ww,300),h:y-y0+40*k,act:{card:c}})}
+      y=txt(P,d,x+18*k,y,w,28*k,{i:1,c:SOFT})+6*k;break}
+    case 'ask':{ y=txt(P,d===undefined?c:c,x,y,w,36*k,{i:1,lh:1.18})+8*k;
+      d.forEach((o,i)=>{const y0=y,s=27*k;if(P.draw){g.strokeStyle=INK;g.lineWidth=2.2;g.strokeRect(x+4,y+9*k,s,s);
+          if(state.pick[a]===i){g.strokeStyle=BLUEINK;g.lineWidth=5;g.beginPath();g.moveTo(x+7,y+20*k);g.lineTo(x+16*k,y+33*k);g.lineTo(x+42*k,y-2*k);g.stroke()}}
+        if(P.draw&&a[0]==='q'){g.font=F(B,{b:1});g.fillStyle=INK;g.fillText('ABC'[i],x+46*k,y+B*.95)}
+        y=txt(P,o,x+(a[0]==='q'?82:48)*k,y,w-82*k,B)+5*k;
+        if(P.draw)P.hits.push({x:x-14,y:y0-2,w:w+14,h:y-y0+1,act:{ask:a,i}})});break}
+    case 'row':{let xx=x,ym=y;const gap=30*k;a.forEach((fr,i)=>{const cw=w*fr-(i<a.length-1?gap:0);ym=Math.max(ym,layout(P,b[2+i],xx,y,cw));xx+=w*fr});y=ym;break}
+    case 'flap':{const o=b[5]||{},pad=(o.small?16:24)*k,cont=typeof b[4]==='function'?b[4]():b[4].flatMap(q=>typeof q==='function'?q():[q]);
+      // measure first
+      const pr=P.draw;P.draw=false;let yb=layout(P,cont,x+pad,y+16*k,w-pad*2);P.draw=pr;
+      const h=Math.max((o.min||150)*k,yb-y+12*k), f={id:a,x,y,w,h,k,title:c,sub:d,hinge:o.hinge||'t',small:o.small,hand:o.hand,side:P.side};
+      if(P.draw){P.flaps.push(f);
+        if(state.open[a]){g.fillStyle='rgba(150,105,50,.13)';g.fillRect(x,y,w,h);g.strokeStyle='rgba(60,40,20,.35)';g.lineWidth=1.3;g.strokeRect(x,y,w,h);layout(P,cont,x+pad,y+16*k,w-pad*2)}
+        else flapFace(g,f);
+        P.hits.push({x,y,w,h,act:{flap:a}})}
+      y+=h+6*k;break}
+    case 'tbl':{const z=31*k,cols=a,xs=[];let q=x;cols.forEach(f=>{xs.push(q);q+=f*w});y+=4*k;
+      const rule=(yy,lw,al)=>{if(P.draw){g.strokeStyle='rgba(60,40,20,'+al+')';g.lineWidth=lw;g.beginPath();g.moveTo(x,yy);g.lineTo(x+w,yy);g.stroke()}};
+      rule(y,2.5,.8);y+=6*k;let ym=y;c.forEach((s,i)=>{ym=Math.max(ym,txt(P,s,xs[i]+(i?10*k:0),y,cols[i]*w-18*k,27*k,{f:'Alegreya Sans',b:1,c:RED,lh:1.1}))});y=ym+5*k;rule(y,1.4,.7);
+      d.forEach((r,ri)=>{y+=6*k;let m=y;r.forEach((s,i)=>{m=Math.max(m,txt(P,s,xs[i]+(i?10*k:0),y,cols[i]*w-18*k,z,{b:i===0,lh:1.17}))});y=m+6*k;rule(y,ri===d.length-1?2.5:1,ri===d.length-1?.8:.28)});
+      y+=10*k;break}
+    case 'toc': a.forEach(([m,n,s])=>{const y0=y;y+=7*k;caps(P,n,x,y+7*k,22*k);y=txt(P,s,x+190*k,y,w-190*k,36*k)+7*k;
+      if(P.draw){g.strokeStyle='rgba(60,40,20,.25)';g.lineWidth=1;g.setLineDash([2,6]);g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.stroke();g.setLineDash([]);P.hits.push({x,y:y0,w,h:y-y0,act:{goto:m}})}});break;
+    case 'score':{const ids=['q1','q2','q3','q4','q5','q6','q7'],all=ids.every(i=>state.open[i]);
+      if(all){const n=ids.filter(i=>state.pick[i]===ASK[i]).length;const y0=y+10*k;if(P.draw){g.font=F(110*k,{f:'Caveat',w:700});g.fillStyle=BLUEINK;g.fillText(n+' of 7',x+50*k,y0+90*k);const m=g.measureText(n+' of 7').width;g.strokeStyle=RED;g.lineWidth=4;wobble(g,x+10*k,y0,m+80*k,124*k)}
+        y=y0+140*k;y=txt(P,n===7?'Excellent! You understand words and worlds.':n>=5?'Very good! Look again at the flaps you missed.':n>=3?'Good start. Reread the modules and try again.':'Open the modules again. The answers are waiting there.',x,y,w,36*k,{i:1})}
+      else y=txt(P,'The score appears when all seven flaps are open. Open now: **'+ids.filter(i=>state.open[i]).length+' of 7**.',x,y,w,36*k,{i:1});
+      y+=14*k;const y1=y;y=txt(P,'Start again',x,y,w,36*k,{i:1,c:BLUEINK});if(P.draw){g.strokeStyle=BLUEINK;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y-4*k);g.lineTo(x+P.lastW,y-4*k);g.stroke();P.hits.push({x:x-10,y:y1-10,w:P.lastW+20,h:y-y1+16,act:{again:1}})}break}
+    }}
+  return y;
+}
+
+const X0L=96, X0R=150, TW=PW-96-150;
+
+/* right page of a lesson: the board area is free, text below it */
+const figNow={};                                         // live state text of the model
+function figBlocks(P,R,y){
+  const g=P.g,x=X0R,w=TW,k=P.k;
+  if(R.legend.length){let s=R.legend.map((l,i)=>'**'+(i+1)+'** '+l).join('    ');
+    y=txt(P,s.replace(/    /g,'  ·  '),x,y,w,34*k)+4*k}
+  y=txt(P,R.fig,x,y,w,32*k,{i:1,c:SOFT})+20*k;
+  y=txt(P,figNow.text||'',x,y,w,41*k,{lh:1.22})+12*k;
+  y=txt(P,R.hint,x,y,w,42*k,{f:'Caveat',c:BLUEINK,lh:1.05})+20*k;
+  let xx=x;const z=40*k;g.font=F(z,{i:1});const lw=g.measureText(R.label).width;
+  if(P.draw){g.fillStyle=SOFT;g.fillText(R.label,xx,y+z)} xx+=lw+34*k;
+  R.modes.forEach((m,i)=>{g.font=F(z,{b:i===figNow.mode});const mw=g.measureText(m).width;
+    if(xx+mw>x+w){xx=x+lw+34*k;y+=z*1.75}
+    if(P.draw){g.fillStyle=INK;g.fillText(m,xx,y+z);if(i===figNow.mode){g.strokeStyle=RED;g.lineWidth=3.2;wobble(g,xx-20*k,y-6*k,mw+40*k,z+26*k,i)}
+      P.hits.push({x:xx-18*k,y:y-12*k,w:mw+36*k,h:z+36*k,act:{mode:i}})}
+    xx+=mw+50*k});
+  return y+z*1.7;
+}
+
+const pageNo=(s,side)=>s*2+(side==='L'?1:2);
+function drawPage(pg){                                   // pg={spread,side,canvas,...}
+  const S=SPREADS[pg.spread],g=pg.g,L=pg.side==='L';
+  const P={g,draw:false,k:1,hits:[],flaps:[],side:pg.side};
+  g.setTransform(SS,0,0,SS,0,0);g.textBaseline='alphabetic';g.globalAlpha=1;
+  if(L){g.save();g.translate(PW,0);g.scale(-1,1);g.drawImage(paperBg,0,0);g.restore()}else g.drawImage(paperBg,0,0);
+  const x=L?X0L:X0R, body=L?S.L:S.R, model=!L&&S.model;
+  const top=model?960:118, bottom=PH-92;
+  const run=()=>model?figBlocks(P,body,top):layout(P,body,x,top,TW);
+  // largest size that fits
+  let lo=.6,hi=1.3;P.k=hi;if(run()>bottom){for(let i=0;i<7;i++){P.k=(lo+hi)/2;run()>bottom?hi=P.k:lo=P.k}P.k=lo}
+  pg.k=P.k;P.draw=true;pg.end=run();
+  g.font=F(23,{f:'Alegreya Sans',w:500});g.fillStyle=SOFT;
+  if(L){g.textAlign='left';g.fillText(BOOK_TITLE,x,78);g.fillText(String(pageNo(pg.spread,'L')),x,PH-48)}
+  else{g.textAlign='right';g.fillText(S.m&&S.m<7?'Module '+S.m+' · '+MODULES[S.m]:S.t,x+TW,78);g.fillText(String(pageNo(pg.spread,'R')),x+TW,PH-48)}
+  g.textAlign='left';
+  pg.hits=P.hits;pg.flaps=P.flaps;
+  if(pg.tex)pg.tex.needsUpdate=true;
+}
+
+/* ============================================================
+   ENGRAVING MATERIALS
+   ============================================================ */
+const uPx={value:1};                                     // device pixel ratio for the hatching
+const HATCH=`
+ float hl=dot(outgoingLight,vec3(.333))/max(.001,dot(diffuseColor.rgb,vec3(.333)));
+ vec2 hp=gl_FragCoord.xy/uPx; float hs=4.6;
+ float a1=abs(fract((hp.x+hp.y)/hs/1.414)-.5)*2., a2=abs(fract((hp.x-hp.y)/hs/1.414)-.5)*2., a3=abs(fract((hp.x*.35+hp.y)/hs)-.5)*2.;
+ float w1=clamp((.97-hl)*1.5,0.,.62), w2=clamp((.76-hl)*1.7,0.,.5), w3=clamp((.55-hl)*2.6,0.,.45);
+ float ink=0.; float aa=.2/uPx+.08;
+ if(w1>.02) ink=max(ink,1.-smoothstep(w1-aa,w1+aa,a1));
+ if(w2>.02) ink=max(ink,1.-smoothstep(w2-aa,w2+aa,a2));
+ if(w3>.02) ink=max(ink,1.-smoothstep(w3-aa,w3+aa,a3));
+ vec3 hb=diffuseColor.rgb*(.9+.16*smoothstep(.5,1.1,hl));
+ gl_FragColor.rgb=mix(hb,vec3(.11,.085,.07),ink*.93);
+`;
+const matCache={};
+function eng(col,o={}){
+  const key=col+(o.map?o.map.uuid:'')+(o.ds?'d':'');if(matCache[key])return matCache[key];
+  const m=new THREE.MeshLambertMaterial({color:col,map:o.map||null,side:o.ds?THREE.DoubleSide:THREE.FrontSide});
+  m.onBeforeCompile=s=>{s.uniforms.uPx=uPx;s.fragmentShader='uniform float uPx;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>',HATCH+'\n#include <tonemapping_fragment>')};
+  return matCache[key]=m;
+}
+const hullMat=new THREE.MeshBasicMaterial({color:0x17110d,side:THREE.BackSide});
+hullMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>',
+ `vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
+  mvPosition.xyz+=normalize(normalMatrix*normal+vec3(1e-5))*.0105;
+  gl_Position=projectionMatrix*mvPosition;`)};
+const edgeMat=new THREE.LineBasicMaterial({color:0x17110d});
+const geoCache={}, edgeCache=new Map();
+const G=(k,f)=>geoCache[k]||(geoCache[k]=f());
+function M(geo,col,o={}){
+  const m=new THREE.Mesh(geo,eng(col,o));m.castShadow=o.cast!==false;m.receiveShadow=true;
+  if(o.e){let e=edgeCache.get(geo);if(!e){e=new THREE.EdgesGeometry(geo,28);edgeCache.set(geo,e)}const l=new THREE.LineSegments(e,edgeMat);l.raycast=()=>{};m.add(l)}
+  else if(!o.no){const h=new THREE.Mesh(geo,hullMat);h.raycast=()=>{};m.add(h)}
+  if(o.p)m.position.set(...o.p); if(o.r)m.rotation.set(...o.r); if(o.s)Array.isArray(o.s)?m.scale.set(...o.s):m.scale.setScalar(o.s);
+  return m;
+}
+const Sp=(r,c,o)=>M(G('s'+r,()=>new THREE.SphereGeometry(r,28,20)),c,o);
+const Cy=(a,b,h,c,o={})=>M(G('c'+[a,b,h,o.n],()=>new THREE.CylinderGeometry(a,b,h,o.n||28)),c,o);
+const Bx=(x,y,z,c,o={})=>M(G('b'+[x,y,z],()=>new THREE.BoxGeometry(x,y,z)),c,{e:1,...o});
+const To=(r,t,c,o={})=>M(G('t'+[r,t,o.arc],()=>new THREE.TorusGeometry(r,t,10,48,o.arc||Math.PI*2)),c,o);
+const La=(pts,c,o)=>M(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),28),c,o);
+const Ex=(pts,d,c,o={})=>{const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return M(g,c,{e:1,...o})};
+const Gr=(...k)=>{const g=new THREE.Group();k.forEach(x=>x&&g.add(x));return g};
+const act=(o,a)=>{o.userData.act=a;return o};
+const PAPER=0xf4efe4, GREY=0xcfc8ba, DARK=0x5d554c, COAL=0x3a3531, BLUE=0x7ea0d8, PINK=0xd9a7a0, GREEN=0xa9bf9a, GOLD=0xe2c98c, WOOD=0xc9ab86;
+
+/* blue bead with a glow: it always carries the meaning */
+const glowTex=(()=>{const c=cv(64,64),g=c.getContext('2d'),q=g.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'rgba(70,130,255,.95)');q.addColorStop(.35,'rgba(80,140,255,.45)');q.addColorStop(1,'rgba(80,140,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function bead(r=.045){const g=Gr(Sp(r,0x5b93f0));const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false}));s.scale.setScalar(r*7);s.raycast=()=>{};g.add(s);return g}
+function dashed(pts,col=0x2b211a,closed){const g=new THREE.BufferGeometry().setFromPoints(closed?[...pts,pts[0]]:pts);const l=new THREE.Line(g,new THREE.LineDashedMaterial({color:col,dashSize:.05,gapSize:.035}));l.computeLineDistances();l.raycast=()=>{};return l}
+const ring=(rx,rz,y=0)=>Array.from({length:64},(_,i)=>new THREE.Vector3(Math.cos(i/64*6.2832)*rx,y,Math.sin(i/64*6.2832)*rz));
+
+/* paper label: a small drawn card that always faces the viewer */
+function card(w,h,o={}){
+  const c=cv(512,Math.round(512*h/w)),g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.anisotropy=4;
+  const s=o.flat?new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide})):new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:!o.top,depthWrite:false}));
+  if(!o.flat){s.scale.set(w,h,1);s.renderOrder=5} s.raycast=()=>{};
+  s.set=(str,q={})=>{const W=c.width,H=c.height,tl=o.tail?H*.18:0;const tail=q.tail||o.tail;g.clearRect(0,0,W,H);
+    if(!o.bare){g.beginPath();const r=26,m=6,b=H-m-tl;g.moveTo(m+r,m);g.arcTo(W-m,m,W-m,b,r);g.arcTo(W-m,b,m,b,r);
+      if(o.tail){const x=W*(tail>0?.68:.32);g.lineTo(x+26,b);g.lineTo(x+tail*20,H-4);g.lineTo(x-26,b)}
+      g.arcTo(m,b,m,m,r);g.arcTo(m,m,W-m,m,r);g.closePath();g.fillStyle=q.bg||'#fffaf0';g.fill();g.lineWidth=7;g.strokeStyle='#17110d';g.stroke()}
+    const P={g,draw:false};let z=q.z||110;const fit=()=>txt(P,str,30,0,W-60,z,{b:1,lh:1.06,align:'c'});while(z>24&&fit()>H-tl-34)z-=4;
+    let wide=true;while(wide&&z>22){g.font=F(z,{b:1});wide=str.replace(/[*_]/g,'').split(' ').some(x=>g.measureText(x).width>W-60);if(wide)z-=4}
+    const hh=fit();P.draw=true;txt(P,str,30,(H-tl-hh)/2,W-60,z,{b:1,lh:1.06,align:'c',c:q.c||INK});t.needsUpdate=true;return s};
+  return s;
+}
+
+/* ============================================================
+   TWEENS
+   ============================================================ */
+const tweens=[];
+const ease={io:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2, out:t=>1-Math.pow(1-t,3), back:t=>{const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)}, lin:t=>t};
+function tween(d,fn,e='io',done,owner){if(REDUCED)d=Math.min(d,.05);const t={t:0,d,fn,e:ease[e],done,owner};tweens.push(t);return t}
+function killTweens(o){for(let i=tweens.length-1;i>=0;i--)if(tweens[i].owner===o)tweens.splice(i,1)}
+function stepTweens(dt){for(let i=0;i<tweens.length;i++){const t=tweens[i];t.t+=dt;const p=Math.min(1,t.t/t.d);t.fn(t.e(p),p);if(p>=1){t.dead=1}}
+  const d=tweens.filter(t=>t.dead);for(const t of d){const i=tweens.indexOf(t);if(i>=0)tweens.splice(i,1)} d.forEach(t=>t.done&&t.done())}
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z), lerp=(a,b,t)=>a+(b-a)*t;
+
+/* person: chess-pawn figure */
+function person(col,o={}){
+  const g=Gr(La([[0,0],[.15,0],[.155,.03],[.135,.06],[.12,.14],[.1,.28],[.095,.38],[.075,.445],[.04,.475],[0,.48]],col),Sp(.095,PAPER,{p:[0,.57,0]}));
+  if(o.hat==='fedora')g.add(Cy(.13,.13,.016,DARK,{p:[0,.635,0]}),Cy(.075,.09,.09,DARK,{p:[0,.68,0]}));
+  if(o.hat==='beret')g.add(M(G('s.1b',()=>new THREE.SphereGeometry(.1,28,20)),PINK,{p:[.02,.655,0],s:[1.15,.42,1.1]}),Sp(.015,PINK,{p:[.02,.705,0]}));
+  if(o.hat==='cap')g.add(Bx(.22,.016,.22,DARK,{p:[0,.67,0],r:[0,.6,0]}),Cy(.07,.08,.05,DARK,{p:[0,.645,0]}));
+  if(o.s)g.scale.setScalar(o.s);return g;
+}
+
+/* ============================================================
+   MODELS. Each returns {root, labels, act(), play(), mode(), update()}
+   ============================================================ */
+const MODELS={
+
+globe(api){
+  const root=new THREE.Group(),ball=new THREE.Group();ball.position.y=.78;ball.rotation.z=.22;
+  ball.add(Sp(.46,0xdfe6ea));
+  for(let i=0;i<4;i++)ball.add(To(.462,.004,DARK,{no:1,cast:false,r:[0,i*Math.PI/4,0]}));
+  [-.28,-.14,0,.14,.28].forEach(y=>ball.add(To(Math.sqrt(.4624*.4624-y*y),.004,DARK,{no:1,cast:false,p:[0,y,0],r:[Math.PI/2,0,0]})));
+  const pins=[['en',-.9,.28],['kz',.95,.16],['ru',.1,.36]].map(([k,a,y])=>{const r=Math.sqrt(.46*.46-y*y),p=V3(Math.sin(a)*r,y,Math.cos(a)*r),n=p.clone().normalize();
+    const b=bead(.05);b.position.copy(n.clone().multiplyScalar(.62));const st=Cy(.009,.009,.16,DARK,{no:1});st.position.copy(n.clone().multiplyScalar(.53));st.quaternion.setFromUnitVectors(V3(0,1,0),n);ball.add(st,b);return b});
+  const stand=Gr(Cy(.3,.34,.06,WOOD,{p:[0,.03,0]}),Cy(.035,.05,.26,WOOD,{p:[0,.18,0]}),To(.54,.022,WOOD,{p:[0,.78,0],r:[0,0,-Math.PI*.53],arc:Math.PI*1.06}));
+  root.add(stand,act(ball,'spin'));
+  const words=[['time','уақыт','время'],['blue','көк','синий / голубой'],['friend','дос','друг']];
+  const cards=[[-.88,1.02],[.9,.98],[.1,1.62]].map(([x,y],i)=>{const c=card(.62,.27);c.position.set(x,y,.15);root.add(c);return c});
+  const links=pins.map(()=>{const l=dashed([V3(0,0,0),V3(0,1,0)],0x274b8f);root.add(l);return l});
+  let m=0,spin=0;const set=()=>{words[m].forEach((w,i)=>cards[i].set(w));api.state(['English **time**, Kazakh **уақыт**, Russian **время**: one idea, three ways to see it.','**blue** and **көк**: one colour in the dictionary, different pictures in the mind.','**friend, дос, друг**: how close is a “friend” in your culture?'][m])};
+  const v=V3(0,0,0);
+  return {root,cardsTop:1,labels:[{n:1,o:cards[0],off:[-.75,.45,.35]},{n:2,o:cards[1],off:[1.02,.48,.4]},{n:3,o:cards[2],off:[.72,1.75,0]},{n:4,o:stand,a:[.2,.05,.1],off:[.72,.12,.62]}],
+   mode(i){m=i;set()},act(){const s=spin;tween(1.8,t=>spin=s+t*Math.PI*2,'io');api.snd('tick')},play(){this.act();},
+   update(t){ball.rotation.y=spin+Math.sin(t*.5)*.18;root.updateMatrixWorld();pins.forEach((b,i)=>{b.getWorldPosition(v);root.worldToLocal(v);const q=links[i].geometry.attributes.position;q.setXYZ(0,v.x,v.y,v.z);q.setXYZ(1,cards[i].position.x,cards[i].position.y-(i===2?.14:0),cards[i].position.z-.02);q.needsUpdate=true;links[i].computeLineDistances()})}};
+},
+
+scales(api){
+  const root=new THREE.Group();
+  root.add(Cy(.3,.36,.07,WOOD,{p:[0,.035,0]}),La([[0,0],[.07,0],[.05,.1],[.028,.2],[.028,.9],[.06,.96],[.03,1.04],[0,1.06]],GREY,{p:[0,.07,0]}),Sp(.06,GOLD,{p:[0,1.16,0]}));
+  const beam=Gr(Cy(.022,.022,1.5,GREY,{r:[0,0,Math.PI/2]}),Sp(.045,GREY,{p:[-.75,0,0]}),Sp(.045,GREY,{p:[.75,0,0]}),Cy(.012,.012,.2,0xb98a80,{p:[0,-.1,0]}));beam.position.y=1.06;root.add(beam);
+  const pan=()=>{const g=Gr(La([[0,0],[.18,.004],[.27,.045],[.275,.06],[.17,.025],[0,.02]],GREY,{p:[0,-.62,0]}));for(let i=0;i<3;i++){const a=i*2.094+.5,l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0,0,0),V3(Math.cos(a)*.27,-.565,Math.sin(a)*.27)]),edgeMat);l.raycast=()=>{};g.add(l)}root.add(g);return g};
+  const L=pan(),R=pan();
+  const hg=new THREE.Group();hg.position.y=-.36;                // hourglass
+  [-.2,.2].forEach(y=>hg.add(Cy(.125,.125,.03,WOOD,{p:[0,y,0]})));
+  for(let i=0;i<3;i++){const a=i*2.094;hg.add(Cy(.011,.011,.38,WOOD,{no:1,p:[Math.cos(a)*.108,0,Math.sin(a)*.108]}))}
+  const glass=new THREE.Mesh(new THREE.LatheGeometry([[.085,-.185],[.088,-.12],[.05,-.05],[.012,0],[.05,.05],[.088,.12],[.085,.185]].map(p=>new THREE.Vector2(...p)),24),new THREE.MeshBasicMaterial({color:0xcfe0f2,transparent:true,opacity:.33,side:THREE.DoubleSide,depthWrite:false}));hg.add(glass);
+  const sand=[Cy(.075,.012,.15,0x8fb0e6,{no:1}),Cy(.02,.08,.12,0x8fb0e6,{no:1})];sand.forEach(s=>hg.add(s));
+  const grains=[0,1,2].map(()=>{const b=bead(.013);hg.add(b);return b});
+  L.add(act(hg,'glass'));
+  const coins=new THREE.Group();coins.position.y=-.6;R.add(act(coins,'coin'));act(R,'coin');
+  const cs=Array.from({length:9},(_,i)=>{const c=Cy(.085,.085,.034,GOLD);const k=i%3;c.userData.y=.03+Math.floor(i/3)*.037;c.position.set([-.09,.09,0][k],c.userData.y,[-.06,-.06,.1][k]);coins.add(c);c.visible=false;return c});
+  let n=3,m=0,tilt=0,vel=0,fill=0,flip=0;
+  const st=()=>{const c='**'+n+(n===1?' coin':' coins')+'.** ';
+    api.state(m===1?c+'The hourglass is still heavier. **Уақыт – алтыннан қымбат**: time is dearer than gold, because lost time is never found again.'
+     :n===5?(m?c+'Balance! **Время – деньги.** Time is an opportunity, so act at the right moment.':c+'Balance! **Time is money**: you can save it, spend it, invest it or waste it.')
+     :c+(n<5?'Time is heavier. Add more gold.':'Too much gold! The balance is lost.'))};
+  const show=()=>cs.forEach((c,i)=>c.visible=i<n);show();
+  return {root,labels:[{n:1,o:hg,off:[-1.1,1.0,.5]},{n:2,o:coins,off:[1.12,.85,.5]},{n:3,o:beam,off:[.42,1.5,0]}],
+   mode(i){m=i;st()},
+   act(a){if(a==='coin'){n=n>=9?1:n+1;show();const c=cs[n-1];if(n>1)tween(.45,t=>c.position.y=c.userData.y+(1-t)*.6,'out',()=>api.snd('coin'));st()}
+     else{const f=flip;api.snd('tick');tween(.9,t=>flip=f+t*Math.PI,'io',()=>{fill=0;flip=0})}},
+   play(){this.act('glass');let k=0;const go=()=>{if(k++<3){this.act('coin');tween(.7,()=>{},'lin',go,root)}};go()},
+   update(t,dt){const target=m===1?Math.max(.12,.3-n*.02):Math.max(-.26,Math.min(.26,(5-n)*.07));vel+=((target-tilt)*26-vel*3.2)*dt;tilt+=vel*dt;if(REDUCED)tilt=target;
+     beam.rotation.z=tilt;const c=Math.cos(tilt)*.75,s=Math.sin(tilt)*.75;L.position.set(-c,1.06-s,0);R.position.set(c,1.06+s,0);
+     L.rotation.z=-vel*.12;R.rotation.z=-vel*.12;
+     fill=Math.min(1,fill+dt/9);const u=1-fill;hg.rotation.z=flip;
+     sand[0].visible=u>.03;sand[0].scale.set(Math.max(.1,u),Math.max(.05,u),Math.max(.1,u));sand[0].position.y=.02+.075*u;
+     sand[1].scale.set(.4+.6*fill,Math.max(.05,fill),.4+.6*fill);sand[1].position.y=-.182+.06*fill;
+     grains.forEach((b,i)=>{const p=(t*1.3+i/3)%1;b.visible=fill<1;b.position.y=.01-p*.15})}};
+},
+
+cart(api){
+  const root=new THREE.Group();
+  for(let z of[-.13,.13])root.add(Bx(1.62,.025,.025,DARK,{p:[-.36,.04,z+.28]}));
+  for(let i=0;i<9;i++)root.add(Bx(.05,.02,.42,WOOD,{p:[-1.1+i*.185,.015,.28]}));
+  const ct=new THREE.Group();root.add(act(ct,'go'));
+  ct.add(Bx(.4,.03,.28,WOOD,{p:[0,.17,0]}),Bx(.4,.15,.025,WOOD,{p:[0,.25,.13]}),Bx(.4,.15,.025,WOOD,{p:[0,.25,-.13]}),Bx(.025,.15,.28,WOOD,{p:[.2,.25,0]}),Bx(.025,.15,.28,WOOD,{p:[-.2,.25,0]}));
+  const wh=[];[[-.12,.14],[.12,.14],[-.12,-.14],[.12,-.14]].forEach(([x,z])=>{const w=Gr(Cy(.075,.075,.03,DARK,{r:[Math.PI/2,0,0]}),Bx(.12,.015,.034,PAPER),Bx(.015,.12,.034,PAPER));w.position.set(x,.125,z);ct.add(w);wh.push(w)});
+  const coalG=new THREE.IcosahedronGeometry(.07,0);
+  const coal=(s=1)=>M(coalG,COAL,{e:0,s:s,r:[rnd()*6,rnd()*6,0]});
+  const samovar=(s=1)=>{const g=Gr(La([[0,0],[.07,0],[.07,.02],[.035,.04],[.04,.07],[.09,.13],[.095,.2],[.06,.25],[.07,.26],[.03,.29],[.028,.34],[0,.34]],GOLD),To(.035,.009,GOLD,{p:[-.105,.18,0]}),To(.035,.009,GOLD,{p:[.105,.18,0]}),Cy(.01,.012,.07,GOLD,{no:1,p:[0,.11,.1],r:[Math.PI/2.4,0,0]}));g.scale.setScalar(s);return g};
+  const log=()=>Cy(.035,.035,.3,WOOD,{r:[0,0,Math.PI/2]});
+  const fish=(s=1)=>{const g=Gr(M(G('fs',()=>new THREE.SphereGeometry(.08,20,14)),0xb9c7d8,{s:[1.35,.6,.4]}),M(G('ft',()=>new THREE.ConeGeometry(.05,.09,4)),0xb9c7d8,{e:1,p:[-.135,0,0],r:[0,0,-Math.PI/2],s:[1,1,.35]}),Sp(.01,COAL,{no:1,p:[.07,.015,.03]}));g.scale.setScalar(s);return g};
+  // destinations
+  const dest=[new THREE.Group(),new THREE.Group(),new THREE.Group(),new THREE.Group()];let wheel;const jump=[];
+  {const g=dest[0];const tower=new THREE.Group();[[-.16,-.16],[.16,-.16],[-.16,.16],[.16,.16]].forEach(([x,z])=>{const p=Cy(.015,.02,.95,DARK,{no:1,p:[x*.62,.46,z*.62]});p.rotation.set(-z*.75,0,x*.75);tower.add(p)});
+    wheel=Gr(To(.17,.018,DARK),Bx(.32,.015,.015,DARK),Bx(.015,.32,.015,DARK));wheel.position.y=1.02;tower.add(wheel,Bx(.2,.03,.2,WOOD,{p:[0,.88,0]}));tower.position.set(.28,0,-.42);g.add(tower);
+    [[.75,-.46,.34],[.99,-.1,.27]].forEach(([x,z,h])=>{g.add(Bx(.26,h,.24,PINK,{p:[x,h/2,z]}),Ex([[-.16,0],[.16,0],[0,.15]],.27,DARK,{p:[x,h,z]}),Bx(.045,.16,.045,PINK,{p:[x+.07,h+.12,z-.05]}),Bx(.05,.07,.01,COAL,{p:[x,h*.55,z+.122]}))});
+    for(let i=0;i<34;i++){const a=rnd()*6.28,r=Math.sqrt(rnd())*.27,c=coal(.8+rnd()*.5);c.position.set(.82+Math.cos(a)*r,.05+(.27-r)*.95*rnd()**.4,.3+Math.sin(a)*r*.9);g.add(c)}}
+  {const g=dest[1];[[.78,.05,.06,.86,.75],[.78,.18,-.1,.86,.5],[.78,.31,-.26,.86,.28]].forEach(([x,y,z,w,d],i)=>g.add(Bx(w,.12,.22,WOOD,{p:[x,y+.01,z+.06]})));
+    for(let r=0;r<3;r++)for(let i=0;i<4;i++){const s=samovar(.82);s.position.set(.47+i*.205,.12+r*.13,.12-r*.16);g.add(s)}
+    [[.55,.42],[.95,.42]].forEach(([x,z])=>{const s=samovar(1);s.position.set(x,0,z);g.add(s)})}
+  {const g=dest[2];for(let i=0;i<13;i++){const x=.42+(i%4)*.2+(i%2)*.05,z=-.5+Math.floor(i/4)*.27+(i%3)*.04,h=.7+rnd()*.45,t=Gr(Cy(.025,.032,.2,WOOD,{p:[0,.1,0]}));for(let k=0;k<3;k++)t.add(M(G('cone'+k,()=>new THREE.ConeGeometry(.15-k*.035,.3-k*.03,16)),GREEN,{p:[0,.28+k*.17,0]}));t.scale.setScalar(h);t.position.set(x,0,z);g.add(t)}}
+  {const g=dest[3];g.add(Cy(.46,.46,.03,0xa9c4e6,{p:[.74,.015,.05]}),To(.46,.02,GREY,{p:[.74,.03,.05],r:[Math.PI/2,0,0]}));[.14,.25,.36].forEach(r=>{const l=dashed(ring(r,r,.034),0x274b8f,true);l.position.set(.74,0,.05);g.add(l)});
+    for(let i=0;i<6;i++){const f=fish(.95);f.userData.i=i;g.add(f);jump.push(f)}}
+  dest.forEach(d=>root.add(d));
+  const loads=[()=>coal(1.1),()=>samovar(.8),log,()=>fish(.9)];
+  const bag=new THREE.Group();ct.add(bag);let items=[],m=0,busy=false,del=0,x=-.95;
+  const refill=()=>{bag.clear?bag.clear():bag.remove(...bag.children);items=[];const n=m===1?2:m===2?4:5;for(let i=0;i<n;i++){const o=loads[m]();if(m===1)o.position.set(-.09+i*.18,.19,0);else if(m===2)o.position.set(0,.22+(i>2?.065:0),-.07+(i%3)*.07);else o.position.set(-.12+(i%3)*.12,.3+(i>2?.08:0),i%2?.05:-.05);bag.add(o);items.push(o)}};
+  const intro=['**To carry coals to Newcastle.** The town already has mines and mountains of coal.','**Ехать в Тулу со своим самоваром.** Tula is full of samovars already.','**Орманға отын тасу.** Carrying firewood into the forest.','**Суға балық сату.** Selling fish to the water.'];
+  const after=['Nobody in Newcastle needed it. The work was pointless.','Tula has one more samovar. Nobody noticed.','The forest has enough wood of its own.','The water does not buy fish. It has plenty.'];
+  ct.position.set(x,0,.28);
+  return {root,labels:[{n:1,o:ct,a:[-.1,.2,.1],off:[-1.1,.62,.75]},{n:2,o:bag,a:[0,.33,0],off:[-.55,1.1,0]},{n:3,o:root,a:[.75,.5,-.1],off:[1.18,1.15,.1]}],
+   mode(i){killTweens(root);busy=false;m=i;del=0;x=-.95;ct.position.x=x;ct.rotation.z=0;dest.forEach((d,k)=>d.visible=k===i);refill();api.state(intro[i]);const d=dest[i];tween(.5,t=>d.scale.y=Math.max(.01,t),'back',null,root)},
+   act(){if(busy)return;busy=true;api.snd('roll');tween(1.7,t=>{x=-.95+t*1.18},'io',()=>{
+       items.forEach((o,i)=>{const p=o.position.clone(),q=V3(.5+(i%3)*.13,.22+i*.02,.06-(i%2)*.12);tween(.75+i*.12,t=>{o.position.lerpVectors(p,q,t);o.position.y+=Math.sin(t*3.14)*.55;o.rotation.y=t*4},'lin',()=>api.snd(m===1?'coin':m===3?'drop':'tick'),root)});
+       tween(1.7,()=>{},'lin',()=>{del++;api.state('**Deliveries: '+del+'.** '+after[m]);items.forEach(o=>o.visible=false);tween(1.3,t=>{x=.23-t*1.18},'io',()=>{refill();busy=false},root)},root)},root)},
+   play(){this.act()},
+   update(t){ct.position.x=x;wh.forEach(w=>w.rotation.z=-x/.075);wheel.rotation.z=t*.7;
+     jump.forEach((f,i)=>{const p=(t*.35+i*.167)%1,a=i*1.05+Math.floor(t*.35+i*.167)*.7,k=Math.min(1,p*2.2),r=-.18+k*.36;f.visible=p<.46&&dest[3].visible;f.position.set(.74+Math.cos(a)*r,.03+Math.sin(k*3.14)*.36,.05+Math.sin(a)*r);f.rotation.set(0,-a,1-k*2)})}};
+},
+
+car(api){
+  const root=new THREE.Group(),rx=.95,rz=.6;
+  root.add(dashed(ring(rx,rz,.008),0x2b211a,true),dashed(ring(rx-.15,rz-.15,.008),0x8a7a66,true));
+  const C=new THREE.Group();root.add(act(C,'go'));const inner=new THREE.Group();C.add(inner);inner.scale.setScalar(.95);
+  const bodyP=[[-.34,.1],[.36,.1],[.36,.2],[.33,.24],[.08,.25],[.06,.235],[-.3,.235],[-.36,.2]];
+  inner.add(Ex(bodyP,.24,0xb9b2a4),Bx(.012,.13,.22,0xdfe6ea,{p:[.07,.3,0],r:[0,0,.2]}),Bx(.06,.14,.25,0xb9b2a4,{p:[-.33,.25,0]}),Cy(.035,.035,.03,GOLD,{p:[.36,.2,.085],r:[0,0,Math.PI/2]}),Cy(.035,.035,.03,GOLD,{p:[.36,.2,-.085],r:[0,0,Math.PI/2]}),Bx(.02,.02,.3,DARK,{p:[.4,.1,0]}),Bx(.72,.018,.34,DARK,{p:[0,.1,0]}));
+  const wh=[];[[-.23,.15],[.23,.15],[-.23,-.15],[.23,-.15]].forEach(([a,z])=>{const w=Gr(Cy(.08,.08,.04,COAL,{r:[Math.PI/2,0,0]}),Cy(.045,.045,.044,PAPER,{no:1,r:[Math.PI/2,0,0]}),Bx(.08,.01,.048,DARK),Bx(.01,.08,.048,DARK));w.position.set(a,.08,z);inner.add(w);wh.push(w);inner.add(M(G('fend',()=>new THREE.TorusGeometry(.1,.022,8,20,Math.PI)),DARK,{p:[a,.08,z]}))});
+  const bon=person(PINK,{hat:'beret',s:.5}),cly=person(0xa9b3c4,{hat:'fedora',s:.5});bon.position.set(-.1,.13,.06);cly.position.set(-.1,.13,-.06);inner.add(bon,cly);
+  // three meanings
+  const bank=new THREE.Group();bank.add(Bx(.72,.05,.5,PAPER,{p:[0,.025,0]}),Bx(.64,.05,.44,PAPER,{p:[0,.075,0]}),Bx(.46,.44,.28,GREY,{p:[0,.32,-.04]}),Bx(.1,.24,.01,COAL,{p:[0,.22,.105]}),Bx(.64,.06,.42,PAPER,{p:[0,.57,0]}),Ex([[-.34,0],[.34,0],[0,.18]],.42,PAPER,{p:[0,.6,0]}));
+  for(let i=0;i<4;i++)bank.add(Cy(.033,.038,.44,PAPER,{p:[-.24+i*.16,.32,.16]}));
+  const sign=card(.5,.17,{flat:1}).set('BANK',{z:130});sign.position.set(0,.6,.222);bank.add(sign);
+  const film=new THREE.Group();film.add(Bx(.9,.62,.03,COAL,{p:[0,.55,-.05]}),Cy(.02,.02,.3,DARK,{p:[-.35,.12,-.05]}),Cy(.02,.02,.3,DARK,{p:[.35,.12,-.05]}));
+  const scr=card(.82,.54,{flat:1}).set('1967 the film',{z:130});scr.position.set(0,.55,-.032);film.add(scr);
+  const clap=Gr(Bx(.26,.18,.02,COAL),Bx(.26,.035,.022,PAPER,{p:[0,.11,0]}));const clapT=Gr(Bx(.26,.035,.022,PAPER,{p:[.13,.018,0]}));clapT.position.set(-.13,.13,0);clap.add(clapT);clap.position.set(.22,.13,.24);clap.rotation.x=-.15;film.add(clap);
+  const now=new THREE.Group();const hp=[];for(let i=0;i<40;i++){const a=i/40*6.2832;hp.push([.0135*16*Math.pow(Math.sin(a),3),.0135*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))])}
+  const heart=Ex(hp,.09,0xd58a84);heart.position.y=.98;const f1=person(PINK,{hat:'beret',s:1.05}),f2=person(0xa9b3c4,{hat:'fedora',s:1.05});f1.position.x=-.17;f2.position.x=.17;now.add(Cy(.4,.42,.05,PAPER,{p:[0,.025,0]}));f1.position.y=f2.position.y=.05;now.add(f1,f2,heart);
+  const link=bead(.035);now.add(link);
+  const sets=[bank,film,now];sets.forEach(s=>root.add(act(s,'go')));
+  const say=['**1930s.** Original reference: violent bank robbers during the US economic crisis. The name points to a **crime**.','**1967.** Hollywood tells the story again. The outlaws become romantic antiheroes. The name points to a **legend**.','**Today.** “We are like Bonnie and Clyde.” The name points to **loyalty**: two people who always support each other.'];
+  let m=0,a=2.2,run=false,va=0;
+  return {root,labels:[{n:1,o:inner,a:[-.1,.45,0],off:[-1.15,.95,.5]},{n:2,o:inner,a:[.25,.2,.1],off:[-.35,.45,1.02]},{n:3,o:root,a:[.15,.72,0],off:[1.05,1.25,0]}],
+   mode(i){killTweens(root);run=false;m=i;sets.forEach((s,k)=>{s.visible=k===i});const s=sets[i];tween(.6,t=>s.scale.set(1,Math.max(.01,t),1),'back',null,root);api.snd('pop');api.state(say[i])},
+   act(){if(run)return;run=true;api.snd('engine');const s=a;tween(4.2,t=>a=s-t*Math.PI*2,'io',()=>{run=false},root);if(m===1)tween(.5,t=>clapT.rotation.z=Math.abs(Math.sin(t*6.28))*.5,'lin',()=>api.snd('tick'),root)},
+   play(){let k=0;const go=()=>{api.setMode(k);run=false;this.act();if(++k<3)tween(4.6,()=>{},'lin',go,root)};go()},
+   update(t){C.position.set(Math.cos(a)*(rx-.075),0,Math.sin(a)*(rz-.075));const dx=Math.sin(a)*(rx-.075),dz=-Math.cos(a)*(rz-.075);C.rotation.y=Math.atan2(-dz,dx);wh.forEach(w=>w.rotation.z=a*9);inner.position.y=run?Math.abs(Math.sin(t*22))*.008:0;
+     heart.rotation.y=Math.sin(t*.9)*.6;heart.position.y=.98+Math.sin(t*2)*.02;link.position.set(Math.cos(t*2)*.36,.5+Math.sin(t*4)*.07,Math.sin(t*2)*.2)}};
+},
+
+blue(api){
+  const root=new THREE.Group(),A=new THREE.Group(),B=new THREE.Group();root.add(A,B);
+  const ped=(x,z,g)=>{const q=Gr(Cy(.2,.22,.06,PAPER,{p:[0,.03,0]}));q.position.set(x,0,z);q.add(g);return q};
+  // BLUE
+  const crown=new THREE.Group();crown.add(M(G('crown',()=>new THREE.CylinderGeometry(.17,.15,.12,28,1,true)),BLUE,{ds:1,no:1,p:[0,.06,0]}),To(.152,.018,GOLD,{r:[Math.PI/2,0,0]}),To(.17,.012,GOLD,{p:[0,.12,0],r:[Math.PI/2,0,0]}));
+  for(let i=0;i<6;i++){const a=i*1.047;crown.add(M(G('spk',()=>new THREE.ConeGeometry(.045,.13,10)),BLUE,{p:[Math.cos(a)*.165,.185,Math.sin(a)*.165]}),Sp(.022,GOLD,{p:[Math.cos(a)*.165,.265,Math.sin(a)*.165]}))}crown.position.y=.13;
+  const tear=La([[0,0],[.06,.015],[.092,.07],[.085,.12],[.045,.2],[.012,.27],[0,.29]],BLUE);tear.position.y=.35;
+  const note=Gr(M(G('nt',()=>new THREE.SphereGeometry(.06,20,14)),COAL,{s:[1.2,.8,.7],r:[0,0,.4]}),M(G('nt',()=>0),COAL,{s:[1.2,.8,.7],r:[0,0,.4],p:[.22,.04,0]}),Cy(.01,.01,.3,COAL,{no:1,p:[.06,.16,0]}),Cy(.01,.01,.3,COAL,{no:1,p:[.28,.2,0]}),Bx(.25,.045,.02,COAL,{p:[.17,.33,0],r:[0,0,.18]}));note.position.set(.08,.17,-.06);note.scale.setScalar(.8);
+  const blues=Gr(tear,note);tear.position.x=-.09;
+  const moon=new THREE.Group();moon.add(Sp(.23,BLUE));[[.1,.1,.17],[-.1,.02,.2],[.03,-.12,.19],[-.06,.16,.14]].forEach(([x,y,z],i)=>moon.add(Sp(.03+i*.006,0x5f83c2,{no:1,p:[x,y,z],cast:false})));
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,opacity:.35,depthWrite:false}));halo.scale.setScalar(1);halo.raycast=()=>{};moon.add(halo);moon.position.y=.62;
+  const moonG=Gr(moon,Cy(.012,.016,.36,DARK,{no:1,p:[0,.22,0]}));
+  const cloud=new THREE.Group();[[0,0,.13],[.14,-.02,.1],[-.14,-.02,.1],[.05,.07,.1],[-.07,.05,.09]].forEach(([x,y,r])=>cloud.add(Sp(r,PAPER,{p:[x,y,0]})));cloud.position.y=.78;
+  const bolt=Ex([[.02,.3],[.1,.3],[.05,.17],[.11,.17],[-.03,-.08],[.01,.1],[-.06,.1]],.04,GOLD);bolt.position.y=.2;const boltG=Gr(cloud,bolt,Cy(.01,.012,.62,DARK,{no:1,p:[-.14,.37,-.04]}));
+  const ob=[act(ped(-.85,.22,crown),'0'),act(ped(-.3,.42,blues),'1'),act(ped(.3,.1,moonG),'2'),act(ped(.86,.35,boltG),'3')];ob.forEach(o=>A.add(o));
+  // KÖK
+  const arc=new THREE.Group();[1.1,1.02].forEach((r,i)=>arc.add(To(r,i?.006:.014,BLUE,{arc:Math.PI,no:i,cast:false})));const star=bead(.06);arc.add(star);arc.position.set(0,.02,-.42);
+  const fc=cv(256,128),fg=fc.getContext('2d');fg.fillStyle='#69aeda';fg.fillRect(0,0,256,128);fg.fillStyle='#f3cf4e';fg.strokeStyle='#f3cf4e';fg.lineWidth=3;for(let i=0;i<32;i++){const a=i*.19635;fg.beginPath();fg.moveTo(136+Math.cos(a)*27,50+Math.sin(a)*27);fg.lineTo(136+Math.cos(a)*36,50+Math.sin(a)*36);fg.stroke()}fg.beginPath();fg.arc(136,50,23,0,7);fg.fill();fg.beginPath();fg.moveTo(80,66);fg.quadraticCurveTo(100,98,136,100);fg.quadraticCurveTo(172,98,192,66);fg.quadraticCurveTo(168,88,136,88);fg.quadraticCurveTo(104,88,80,66);fg.fill();for(let i=0;i<7;i++){fg.strokeRect(8,4+i*18,12,11)}
+  const flagG=new THREE.PlaneGeometry(.52,.28,14,4),flag=new THREE.Mesh(flagG,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(fc),side:THREE.DoubleSide}));flag.castShadow=true;flag.position.set(.27,.82,0);const fb=flagG.attributes.position.array.slice();
+  const pole=Gr(Cy(.014,.018,1,DARK,{p:[0,.5,0]}),Sp(.028,GOLD,{p:[0,1.02,0]}),flag,Cy(.11,.13,.05,PAPER,{p:[0,.025,0]}));pole.position.set(-.98,0,.1);
+  const eagle=new THREE.Group();eagle.add(M(G('eb',()=>new THREE.SphereGeometry(.05,18,12)),WOOD,{s:[1.9,.7,.75]}),Sp(.03,PAPER,{p:[.1,.015,0]}));const wing=[1,-1].map(s=>{const w=new THREE.Group();w.add(Ex([[-.06,0],[.06,0],[.04,.19],[-.02,.27],[-.07,.23]],.012,WOOD,{r:[s*Math.PI/2,0,0]}));eagle.add(w);return w});
+  const eaglePath=dashed(ring(.5,.3,1.08),0x274b8f,true);
+  const tul=new THREE.Group();tul.add(Cy(.012,.014,.34,GREEN,{no:1,p:[0,.17,0]}),M(G('leaf',()=>new THREE.SphereGeometry(.09,16,12)),GREEN,{s:[.35,1.4,.2],r:[0,0,-.45],p:[.06,.13,0]}));const pet=[];for(let i=0;i<5;i++){const p=new THREE.Group();p.rotation.y=i*1.2566;const q=new THREE.Group();q.add(M(G('pet',()=>new THREE.SphereGeometry(.07,16,12)),0xd58a84,{s:[.45,1.2,.8],p:[.035,.075,0]}));p.add(q);p.position.y=.33;tul.add(p);pet.push(q)}
+  const tulG=Gr(tul,Cy(.16,.18,.04,PAPER,{p:[0,.02,0]}));tulG.position.set(.98,0,.35);tul.scale.setScalar(1.25);
+  const yurt=Gr(Cy(.27,.27,.2,PAPER,{p:[0,.1,0]}),M(G('yr',()=>new THREE.CylinderGeometry(.06,.29,.18,28)),PAPER,{p:[0,.29,0]}),To(.06,.013,WOOD,{p:[0,.385,0],r:[Math.PI/2,0,0]}),To(.272,.014,BLUE,{p:[0,.19,0],r:[Math.PI/2,0,0]}),Bx(.1,.15,.02,WOOD,{p:[0,.08,.268]}));
+  const step=Gr(Cy(.6,.62,.03,GREEN,{p:[0,.015,0]}));yurt.position.y=.03;step.add(yurt);const gr=[];for(let i=0;i<14;i++){const a=.35+i/14*5.6+1.2,b=M(G('gr',()=>new THREE.ConeGeometry(.014,.12,5)),GREEN,{no:1,p:[Math.cos(a)*.48,.08,Math.sin(a)*.48]});step.add(b);gr.push(b)}step.position.set(0,0,.12);
+  const kb=[act(arc,'0'),act(pole,'1'),act(eagle,'2'),act(tulG,'3'),act(step,'4')];kb.forEach(o=>B.add(o));B.add(eaglePath);
+  const TA=['**Blue blood.** Aristocratic or noble origin. Compare: _ақсүйек_.','**Feel blue / have the blues.** To feel sad. The word is linked to African American music.','**Once in a blue moon.** Something that happens very rarely. Compare: _жүз жылда бір_.','**Out of the blue.** Suddenly and unexpectedly. Compare: _көк аспаннан түскендей_.'];
+  const TB=['**Көк Тәңірі.** Eternal sky, spirituality and divine power.','**Көк байрақ.** Independence, unity and peaceful sky.','**Көк аспан.** Freedom, openness and harmony.','**Көктем.** Spring, renewal and new life.','**Көк дала.** Nature, homeland and the steppe.'];
+  let m=0,nx=0;const fx={};const start=['English BLUE: sadness, nobility, rarity, surprise. Tap the crown, the tear, the moon or the cloud.','Kazakh КӨК: sky, spirit, spring, freedom, homeland. Tap the arch, the flag, the eagle, the tulip or the yurt.'];
+  const lab=[[ {o:crown,off:[-1.15,.75,.3],n:1},{o:tear,a:[0,.15,0],off:[-.55,1.0,.3],n:2},{o:moon,off:[.05,1.25,0],n:3},{o:cloud,off:[1.15,1.2,.2],n:4}]];
+  return {root,labels:[...lab[0].map(l=>({...l,vis:()=>m===0})),
+     {n:1,o:arc,a:[.55,.94,0],off:[.95,1.3,-.4],vis:()=>m===1},{n:2,o:pole,a:[.1,.9,0],off:[-1.25,1.25,.2],vis:()=>m===1},{n:3,o:eagle,off:[-.3,1.5,.1],vis:()=>m===1},{n:4,o:tul,a:[0,.4,0],off:[1.2,.85,.5],vis:()=>m===1},{n:5,o:yurt,a:[.2,.2,.1],off:[.5,.5,.95],vis:()=>m===1}],
+   mode(i){m=i;nx=0;A.visible=i===0;B.visible=i===1;const g=i?B:A;tween(.7,t=>g.scale.set(1,Math.max(.01,t),1),'back',null,root);api.snd('pop');api.state(start[i])},
+   act(a){a=+a;nx=a+1;api.state((m?TB:TA)[a]);api.snd(m===0&&a===1?'drop':m===0&&a===3?'thunder':'chime');const k=m+'_'+a;fx[k]=0;tween(2.2,t=>fx[k]=t,'lin',()=>fx[k]=null,root)},
+   play(){const go=(i)=>{this.act(i);if(i<(m?4:3))tween(2.3,()=>{},'lin',()=>go(i+1),root)};go(0)},
+   update(t){const f=k=>fx[k]==null?0:Math.sin(fx[k]*Math.PI),r=k=>fx[k]||0;
+     crown.rotation.y=r('0_0')*6.283;crown.position.y=.13+f('0_0')*.25;
+     const d=r('0_1');tear.position.y=d?(d<.35?.35-d/.35*.28:.07+(d-.35)/.65*.28):.35;tear.scale.y=d>.3&&d<.5?.45:1;note.rotation.z=Math.sin(t*2)*.06+f('0_1')*Math.sin(t*12)*.2;
+     halo.material.opacity=.3+f('0_2')*.65;halo.scale.setScalar(.9+f('0_2')*.5);moon.rotation.y=t*.15;moon.position.y=.62+f('0_2')*.16;
+     const b=r('0_3');bolt.scale.setScalar(b?(b<.15?.01+b/.15*1.25:1.25-.25*b):1);bolt.visible=!b||b>.1||true;cloud.position.x=b?Math.sin(t*50)*.012*(1-b):0;
+     const sa=b?0:0;const q=.35+(Math.sin(t*.4)*.5+.5)*2.4+r('1_0')*0;star.position.set(Math.cos(q)*1.1,Math.sin(q)*1.1,0);star.scale.setScalar(1+f('1_0')*1.2);
+     const p=flagG.attributes.position;for(let i=0;i<p.count;i++){const u=(fb[i*3]+.26)/.52;p.setZ(i,Math.sin(u*7-t*(4))*u*(.035+f('1_1')*.05))}p.needsUpdate=true;flagG.computeVertexNormals();
+     const e=t*.6+r('1_2')*6.283;eagle.position.set(Math.cos(e)*.5,1.08+f('1_2')*.15,Math.sin(e)*.3);eagle.rotation.y=-e-Math.PI/2;const fl=Math.sin(t*5)*(.15+f('1_2')*.4)+.1;wing[0].rotation.x=-fl;wing[1].rotation.x=fl;
+     pet.forEach(x=>x.rotation.z=-.12-f('1_3')*.75);gr.forEach((g,i)=>g.rotation.z=Math.sin(t*2+i)*(.12+f('1_4')*.5));yurt.scale.setScalar(1+f('1_4')*.12)}};
+},
+
+talk(api){
+  const root=new THREE.Group();
+  const en=person(0xa9b3c4,{hat:'fedora',s:1.15}),st=person(PINK,{hat:'cap',s:1.15});act(en,'go');act(st,'go');root.add(en,st);
+  const b1=card(1.02,.5,{tail:-1}),b2=card(.86,.42,{tail:1});root.add(b1,b2);
+  const ball=bead(.045);root.add(ball);ball.visible=false;
+  // A essay
+  const essay=new THREE.Group();const e1=card(.36,.46,{flat:1});const ec=Bx(.38,.015,.48,PAPER);essay.add(ec);e1.rotation.x=-Math.PI/2;e1.position.y=.012;essay.add(e1);essay.position.set(0,.1,.35);essay.rotation.x=.35;
+  // B circle + ruler
+  const sp=new THREE.Group();const circ=dashed(ring(.5,.5,.01),0x9c2b23,true);sp.add(circ);const rl=dashed([V3(0,.02,0),V3(1,.02,0)],0x274b8f);sp.add(rl);const dist=card(.42,.17,{bare:1,top:1});sp.add(dist);
+  // C cup + calendar
+  const cup=Gr(La([[0,0],[.07,0],[.1,.12],[.105,.15],[.09,.145],[.06,.03],[0,.02]],PAPER),To(.04,.013,PAPER,{p:[.125,.08,0]}),Cy(.16,.14,.015,PAPER));cup.position.set(-.16,.01,.42);cup.scale.setScalar(1.15);
+  const steam=[0,1,2].map(i=>{const s=Sp(.018,GREY,{cast:false});cup.add(s);return s});
+  const cal=new THREE.Group();cal.add(Bx(.36,.34,.1,WOOD,{p:[0,.17,0]}));const cf=card(.32,.28,{flat:1});cf.position.set(0,.165,.053);cal.add(cf);cal.position.set(.24,0,.36);cal.rotation.y=-.12;
+  const sets=[essay,sp,Gr(cup,cal)];sets.forEach(s=>root.add(act(s,'go')));
+  let m=0,k=0,xe=-.6,xs=.6;const days=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  const go=(a,b,d=.8)=>{const p=xe,q=xs;tween(d,t=>{xe=lerp(p,a,t);xs=lerp(q,b,t)},'io',null,root)};
+  const fly=done=>{ball.visible=true;tween(1.1,t=>{ball.position.set(lerp(xe,xs,t),.78+Math.sin(t*3.14)*.35,.1)},'io',()=>{ball.visible=false;done&&done()},root)};
+  const steps=[
+   [()=>{go(-.62,.62);b1.set('“…tightening it just a tiny bit?”');b2.set('“Almost ready!”');e1.set('ESSAY draft',{z:120});api.state('**A. The words** sound like a compliment and a small question. The student relaxes.')},
+    ()=>{fly(()=>{b1.set('= Please rewrite the main argument.',{bg:'#e3edfb',c:BLUEINK});b2.set('Oh! I see.');e1.set('major revision!',{c:RED,z:110});api.snd('chime')});api.state('**A. The meaning:** the essay lacks a clear thesis. “Just a tiny bit” is a softener. It is a signal of critique.')}],
+   [()=>{go(-.45,.45);b1.set('“Call me Liam, mate!”');b2.set('“Good morning, Mr. Vance!”');api.state('**B.** They meet in Sydney. The distance is comfortable: about 100 cm.')},
+    ()=>{go(-.45,-.135);b1.set('“How’s your weekend?”');b2.set('A 3-minute family story…',{tail:-1});api.state('**B.** The student stands very close, 35 cm, and tells a 3-minute family story.')},
+    ()=>{go(-.88,-.135);b1.set('(steps back)',{bg:'#f7e3df',c:RED});b2.set('Did I say something wrong?',{tail:-1});api.state('**B.** Liam steps back. His personal space is about 60–100 cm. He wanted first names and light small talk.')}],
+   [()=>{go(-.62,.62);b1.set('“We should totally grab coffee sometime!”');b2.set('“Yes! When?”');cf.set(days[0]);api.state('**C.** The seminar is over. The student hears an invitation and waits.')},
+    ()=>{let d=0;const nx=()=>{cf.set(days[++d]);api.snd('tick');b2.set(d<6?'waiting…':'No message?!');if(d<6)tween(.5,()=>{},'lin',nx,root);else fly(()=>b1.set('= It was nice to see you. Bye!',{bg:'#e3edfb',c:BLUEINK}))};nx();api.state('**C.** A week passes. “Sometime” was social warmth, a polite goodbye. A good question: “Great! Are you free on Friday?”')}]];
+  const run=()=>{killTweens(root);ball.visible=false;steps[m][k]()};
+  return {root,labels:[{n:1,o:en,a:[-.05,.3,.1],off:[-1.15,.3,.75]},{n:2,o:st,a:[.05,.3,.1],off:[1.15,.35,.7]},{n:3,o:()=>m===0?essay:m===1?dist:cal,off:[.3,.12,1.0]}],
+   mode(i){m=i;k=0;sets.forEach((s,j)=>s.visible=j===i);run()},act(){k=(k+1)%steps[m].length;api.snd('pop');run()},
+   play(){k=0;run();const n=steps[m].length;const nxt=()=>{if(k<n-1){k++;run();if(k<n-1)tween(2.4,()=>{},'lin',nxt,root)}};tween(1.6,()=>{},'lin',nxt,root)},
+   update(t){en.position.x=xe;st.position.x=xs;en.rotation.z=Math.sin(t*1.7)*.015;st.rotation.z=Math.sin(t*1.9+1)*.015;
+     const wide=Math.max(.46,(xs-xe)/2+.02);const c=(xe+xs)/2;b1.position.set(Math.max(-.82,c-wide-.06),1.2,0);b2.position.set(Math.min(.86,b1.position.x+1.02),1.1,0.02);
+     circ.position.x=xe;const p=rl.geometry.attributes.position;p.setXYZ(0,xe,.02,.3);p.setXYZ(1,xs,.02,.3);p.needsUpdate=true;rl.computeLineDistances();dist.position.set((xe+xs)/2,.13,.5);
+     const cm=Math.round((xs-xe)/.9*100);if(cm!==root.userData.cm){root.userData.cm=cm;dist.set(cm+' cm',{c:cm<60?RED:BLUEINK,z:150})}
+     steam.forEach((s,i)=>{const q=(t*.4+i/3)%1;s.position.set(Math.sin(q*6+i)*.03,.17+q*.3,0);s.scale.setScalar(1-q)});cf.position.z=.056}};
+},
+
+quill(api){
+  const root=new THREE.Group();
+  const well=Gr(La([[0,0],[.16,0],[.17,.03],[.16,.14],[.1,.19],[.075,.2],[.085,.24],[.06,.24],[.055,.16],[0,.16]],0x8ba3c9));well.position.set(1.02,0,-.48);root.add(act(well,'ink'));
+  const q=new THREE.Group();const f=[];for(let i=0;i<=14;i++){const u=i/14;f.push([.085*Math.sin(Math.PI*Math.pow(u,.7))+.01,.25+u*.75])}for(let i=14;i>=0;i--){const u=i/14;f.push([-.11*Math.sin(Math.PI*Math.pow(u,.75))-.005-(i%3===0?.02:0),.25+u*.75])}
+  q.add(Ex(f,.012,PAPER),Cy(.011,.011,.9,WOOD,{no:1,p:[0,.5,.0]}),M(G('nib',()=>new THREE.ConeGeometry(.018,.1,12)),COAL,{r:[Math.PI,0,0],p:[0,.05,0]}));q.rotation.set(-.25,.2,-.45);const Q=Gr(q);root.add(act(Q,'write'));
+  const signs=[['Thesis','Evidence','Conclusion'],['History','Theory','Main argument']].map((l,mi)=>{const g=new THREE.Group();l.forEach((s,i)=>{const p=mi?[[-.95,-.4],[.62,.38],[0,-.02]][i]:[[-.85,-.2],[0,-.2],[.72,-.2]][i];const x=Gr(Cy(.014,.014,.46,WOOD,{p:[0,.23,0]}),Bx(.46,.19,.03,WOOD,{p:[0,.5,0]}));const c=card(.5,.21,{flat:1}).set(s,{z:100});c.position.set(0,.5,.024);const hd=new THREE.Group();hd.position.y=.5;[x.children[1],c].forEach(q=>{q.position.y=0;hd.add(q)});hd.rotation.x=-.5;x.add(hd);x.position.set(p[0],0,p[1]);g.add(x)});root.add(g);return g});
+  const path=[Array.from({length:60},(_,i)=>V3(-1+i/59*1.95,.012,.15)),Array.from({length:60},(_,i)=>{const u=i/59,a=2.6+u*Math.PI*3.4,r=1-u*.86;return V3(Math.cos(a)*r*1.05-.02,.012,Math.sin(a)*r*.62+.06)})];
+  const guides=path.map(p=>{const l=dashed(p,0x8a7a66);root.add(l);return l});
+  const dots=Array.from({length:60},()=>{const d=M(G('dot',()=>new THREE.CylinderGeometry(.019,.019,.008,12)),0x3d6fd0,{no:1,cast:false});root.add(d);return d});
+  const tip=bead(.03);root.add(tip);
+  const claims=['“This **proves** that phones destroy sleep.” No hedge. It sounds arrogant in English academic style.','“This **suggests** that phones affect sleep.” One hedge: a lexical verb.','“This **may suggest** that phones affect sleep.” Two hedges: a modal and a lexical verb.','“This **may suggest** that phones affect sleep **among some teenagers**.” The scope is restricted too. Excellent!'];
+  const drop=bead(.035);root.add(drop);drop.visible=false;
+  let m=0,u=1,h=0,busy=false;const base=['**English:** a straight road. Thesis first, then evidence, then conclusion.','**Kazakh and Russian:** often a longer road. History and theory come first, the main argument later.'];
+  return {root,labels:[{n:1,o:Q,a:[.35,.7,-.1],off:[-.2,1.45,.1]},{n:2,o:well,a:[0,.15,0],off:[1.2,.75,-.3]},{n:3,o:root,a:()=>path[m][m?8:20].toArray(),off:[-.6,.12,.98]}],
+   mode(i){m=i;signs.forEach((s,k)=>s.visible=k===i);guides.forEach((s,k)=>s.visible=k===i);u=0;busy=false;killTweens(root);tween(.5,t=>signs[i].scale.set(1,Math.max(.01,t),1),'back',null,root);path[i].forEach((p,k)=>dots[k].position.copy(p));u=.18;api.state(base[i])},
+   act(a){if(a==='ink'){h=(h+1)%4;api.snd('drop');drop.visible=true;tween(.8,t=>drop.position.set(lerp(1.02,Q.position.x,t),.25+Math.sin(t*3.14)*.6,lerp(-.48,Q.position.z,t)),'io',()=>drop.visible=false,root);api.state('**Hedges: '+h+'.** '+claims[h])}
+     else if(!busy){busy=true;api.snd('write');api.state(base[m]);tween(m?5:3,t=>u=t,'lin',()=>busy=false,root)}},
+   play(){busy=false;this.act('write')},
+   update(t){const i=Math.min(59,u*59),a=path[m][Math.floor(i)],b=path[m][Math.min(59,Math.floor(i)+1)],fr=i%1;Q.position.set(lerp(a.x,b.x,fr),busy?.01+Math.abs(Math.sin(t*9))*.02:.01,lerp(a.z,b.z,fr));q.rotation.z=-.45+(busy?Math.sin(t*14)*.06:Math.sin(t)*.01);tip.position.copy(Q.position);tip.position.y+=.02;dots.forEach((d,k)=>d.visible=k<=i)}};
+}
+};
+
+/* ============================================================
+   SCENE
+   ============================================================ */
+const $=id=>document.getElementById(id), W=3, H=4.14;
+const canvas=$('c'), renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x24130b);scene.fog=new THREE.Fog(0x24130b,13,30);
+const cam=new THREE.PerspectiveCamera(36,1,.1,80);
+scene.add(new THREE.AmbientLight(0xfff3e0,.5));
+const sun=new THREE.DirectionalLight(0xfff6e6,.5);sun.position.set(-4,7.5,-2.5);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-4.6,right:4.6,top:4.2,bottom:-4.2,near:1,far:18});sun.shadow.bias=-.0006;sun.shadow.normalBias=.012;scene.add(sun);
+const front=new THREE.DirectionalLight(0xfff6e6,.3);front.position.set(1.5,2.6,6);scene.add(front);
+const ANI=renderer.capabilities.getMaxAnisotropy();
+
+/* desk */
+{const c=cv(2048,2048),g=c.getContext('2d');g.fillStyle='#8a5030';g.fillRect(0,0,2048,2048);
+ for(let p=0;p<8;p++){const y=p*256;g.save();g.beginPath();g.rect(0,y,2048,256);g.clip();g.fillStyle=`rgba(${rnd()<.5?'50,22,8':'190,120,70'},${.05+rnd()*.13})`;g.fillRect(0,y,2048,256);
+  const ph=rnd()*9,am=6+rnd()*14;for(let i=0;i<150;i++){const y0=y+rnd()*256;g.strokeStyle=rnd()<.7?`rgba(52,24,10,${.06+rnd()*.2})`:`rgba(215,150,95,${.05+rnd()*.12})`;g.lineWidth=.6+rnd()*2.4;g.beginPath();for(let x=0;x<=2048;x+=32){const yy=y0+Math.sin(x/2048*6.2832+ph)*am+Math.sin(x/2048*18.85+ph*2+y0*.02)*3;x?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
+  g.restore();g.fillStyle='rgba(28,12,5,.75)';g.fillRect(0,y,2048,3);g.fillStyle='rgba(235,170,110,.18)';g.fillRect(0,y+3,2048,2)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);t.anisotropy=ANI;
+ const d=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshLambertMaterial({map:t}));d.rotation.x=-Math.PI/2;d.receiveShadow=true;scene.add(d)}
+let deskTex,deskG;
+{const c=cv(2048,420);deskG=c.getContext('2d');deskTex=new THREE.CanvasTexture(c);deskTex.anisotropy=ANI;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(5.6,5.6*420/2048),new THREE.MeshBasicMaterial({map:deskTex,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(0,.004,-2.85);scene.add(m)}
+function drawDesk(){const g=deskG;g.clearRect(0,0,2048,420);g.textAlign='center';let z=330;do{z-=6;g.font='700 '+z+'px Caveat, cursive'}while(g.measureText(DESK_TEXT).width>1960);
+ g.fillStyle='rgba(240,175,115,.4)';g.fillText(DESK_TEXT,1027,292);g.shadowColor='rgba(20,6,0,.9)';g.shadowBlur=14;g.fillStyle='rgba(34,13,4,.88)';g.fillText(DESK_TEXT,1024,287);g.shadowBlur=0;deskTex.needsUpdate=true}
+
+/* ============================================================
+   BOOK
+   ============================================================ */
+const hy=t=>.1+.215*(1-Math.exp(-t*5.2))-.012*t;          // page height by distance from the spine
+const book=new THREE.Group();scene.add(book);
+{const cm=new THREE.MeshLambertMaterial({color:0x34363b});const b=(w,h,d,x,y)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),cm);m.position.set(x,y,0);m.castShadow=m.receiveShadow=true;book.add(m)};
+ b(W+.13,.05,H+.24,-(W+.13)/2-.02,.03);b(W+.13,.05,H+.24,(W+.13)/2+.02,.03);b(.2,.035,H+.24,0,.0185);
+ const c=cv(64,128),g=c.getContext('2d');g.fillStyle='#e9d7b0';g.fillRect(0,0,64,128);for(let y=0;y<128;y+=4){g.fillStyle=`rgba(95,66,30,${.22+rnd()*.4})`;g.fillRect(0,y,64,1.5)}
+ const t=new THREE.CanvasTexture(c);const bm=new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide});
+ [-1,1].forEach(s=>{[-1,1].forEach(e=>{const N=24,p=[],u=[],ix=[];for(let i=0;i<=N;i++){const a=i/N*W;p.push(s*a,.05,e*H/2,s*a,hy(a)-.004,e*H/2);u.push(i/N,0,i/N,1);if(i<N){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2)}}
+   const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));q.setIndex(ix);q.computeVertexNormals();const m=new THREE.Mesh(q,bm);m.castShadow=m.receiveShadow=true;book.add(m)});
+  const h=hy(W)-.054,m=new THREE.Mesh(new THREE.PlaneGeometry(H,h),bm);m.rotation.y=s*Math.PI/2;m.position.set(s*W,.05+h/2,0);m.castShadow=true;book.add(m)})}
+
+const NX=36,NZ=12;
+function sheetGeo(side){                                   // static page, side -1 left / 1 right
+  const p=[],u=[],ix=[];for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const q=i/NX,x=side<0?-W+q*W:q*W;p.push(x,hy(Math.abs(x)),-H/2+j/NZ*H);u.push(q,1-j/NZ)}
+  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+NX+1;ix.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();return g}
+const pageMat=()=>new THREE.MeshLambertMaterial({color:0xffffff});
+const mL=new THREE.Mesh(sheetGeo(-1),pageMat()),mR=new THREE.Mesh(sheetGeo(1),pageMat());[mL,mR].forEach(m=>{m.receiveShadow=true;book.add(m)});
+/* turning sheet: front = right-hand page, back = left-hand page */
+const fgeo=sheetGeo(1),bgeo=sheetGeo(1);{const u=bgeo.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,1-u.getX(i));bgeo.setAttribute('position',fgeo.attributes.position);
+ const ix=[...bgeo.index.array];for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}bgeo.setIndex(ix)}
+const tf=new THREE.Mesh(fgeo,pageMat()),tb=new THREE.Mesh(bgeo,pageMat());[tf,tb].forEach(m=>{m.castShadow=true;m.receiveShadow=true;m.visible=false;m.frustumCulled=false;book.add(m)});
+function bend(p){const P=fgeo.attributes.position,ds=W/NX,w=Math.min(1,Math.min(p,1-p)/.16),sw=w*w*(3-2*w);
+  for(let j=0;j<=NZ;j++){const z=j/NZ-.5,pz=Math.min(1,Math.max(0,p+Math.sin(p*Math.PI)*z*.1)),th=pz*Math.PI,B=Math.sin(pz*Math.PI);let x=0,y=.1;
+   for(let i=0;i<=NX;i++){const s=i/NX;if(i){const a=th+B*(1.05*(.45-s))+B*.14*Math.cos(s*3.1)*(p<.5?1:-1)*Math.abs(1-2*p);x+=Math.cos(a)*ds;y+=Math.sin(a)*ds}
+    const sx=(p<.5?1:-1)*s*W,X=lerp(sx,x,sw),Y=Math.max(lerp(hy(s*W),y,sw),hy(Math.min(W,Math.abs(X)))+.006+.02*s*sw);P.setXYZ(j*(NX+1)+i,X,Y,z*H)}}
+  P.needsUpdate=true;fgeo.computeVertexNormals();bgeo.computeVertexNormals()}
+
+/* pages */
+const pool=[];
+function makePage(spread,side){let p=pool.pop();if(!p){const c=cv(Math.round(PW*SS),Math.round(PH*SS));p={canvas:c,g:c.getContext('2d'),tex:new THREE.CanvasTexture(c)};p.tex.anisotropy=ANI}
+  p.spread=spread;p.side=side;drawPage(p);return p}
+let pL,pR;
+const setTex=(m,p)=>{const first=!m.material.map;m.material.map=p.tex;if(first)m.material.needsUpdate=true};
+const redraw=()=>{drawPage(pL);drawPage(pR)};
+const at=(side,px,py)=>{const x=px/PW*W-(side==='L'?W:0);return V3(x,hy(Math.abs(x)),-H/2+py/PH*H)};
+
+/* ============================================================
+   FLAPS
+   ============================================================ */
+let flaps=[];
+const backMat=new THREE.MeshLambertMaterial({color:0xcdb98f,side:THREE.BackSide});
+function buildFlaps(){clearFlaps();[pL,pR].forEach(pg=>pg.flaps.forEach(f=>{
+  const c=cv(Math.ceil(f.w*1.4),Math.ceil(f.h*1.4)),g=c.getContext('2d');g.scale(1.4,1.4);flapFace(g,{...f,x:0,y:0});const t=new THREE.CanvasTexture(c);t.anisotropy=ANI;
+  const geo=new THREE.PlaneGeometry(1,1,12,10),fm=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:t,side:THREE.FrontSide})),bm=new THREE.Mesh(geo,backMat);fm.add(bm);
+  fm.castShadow=true;bm.castShadow=true;fm.receiveShadow=true;fm.frustumCulled=bm.frustumCulled=false;book.add(fm);
+  const o={f,fm,geo,tex:t,t:0};flaps.push(o);poseFlap(o,0);if(state.open[f.id])tween(.6,q=>poseFlap(o,q),'out',null,fm);
+ }))}
+function clearFlaps(){flaps.forEach(o=>{killTweens(o.fm);book.remove(o.fm);o.geo.dispose();o.tex.dispose();o.fm.material.dispose()});flaps=[]}
+function poseFlap(o,t){o.t=t;const f=o.f,P=o.geo.attributes.position,max=f.hinge==='o'?2.25:1.62,up=V3(0,1,0);
+  for(let j=0;j<=10;j++)for(let i=0;i<=12;i++){const u=i/12,v=j/10,c=at(f.side,f.x+u*f.w,f.y+v*f.h);c.y+=.008;
+    let h,dir,d;if(f.hinge==='o'){const ux=f.side==='L'?0:1;h=at(f.side,f.x+ux*f.w,f.y+v*f.h);dir=V3(f.side==='L'?1:-1,0,0);d=Math.abs(u-ux)*f.w/PW*W}else{h=at(f.side,f.x+u*f.w,f.y);dir=V3(0,0,1);d=v*f.h/PH*H}
+    h.y+=.01;const L=(f.hinge==='o'?f.w/PW*W:f.h/PH*H),a=t*max-Math.sin(Math.min(1,t)*Math.PI)*.75*d/L*Math.min(1,t*3)-t*.12*d/L;
+    const q=h.addScaledVector(dir,Math.cos(a)*d).addScaledVector(up,Math.abs(Math.sin(a))*d),w=Math.min(1,t/.12);c.lerp(q,w);P.setXYZ(j*13+i,c.x,c.y,c.z)}
+  P.needsUpdate=true;o.geo.computeVertexNormals()}
+function toggleFlap(id){const o=flaps.find(x=>x.f.id===id);if(!o||o.busy)return;const opening=!state.open[id];o.busy=true;snd('flap');killTweens(o.fm);
+  if(opening){state.open[id]=true;redraw()}
+  const a=o.t;tween(opening?.95:.6,t=>poseFlap(o,opening?lerp(a,1,t):a*(1-t)),opening?'back':'io',()=>{o.busy=false;
+    if(!opening){delete state.open[id];redraw()}
+    else{const k=id[0]==='f'?'p'+id.slice(1):id;if(state.pick[k]!=null&&state.pick[k]===ASK[k])snd('chime')}},o.fm)}
+
+/* ============================================================
+   MODEL STAGE
+   ============================================================ */
+const stage=new THREE.Group();scene.add(stage);stage.visible=false;
+const BW=2.46,BD=1.7,BH=.12;const bc=at('R',X0R+TW/2,118+(960-118)*.45);stage.position.set(bc.x,hy(1.6)+.005,bc.z+.02);
+const board=Bx(BW,BH,BD,PAPER,{p:[0,BH/2,0]});stage.add(board);
+const holder=new THREE.Group();holder.position.y=BH+.001;stage.add(holder);
+let model=null,labels=[],labA=0;
+const numTex=n=>{const c=cv(96,96),g=c.getContext('2d');g.font='italic 700 76px Alegreya, serif';g.textAlign='center';g.lineWidth=12;g.lineJoin='round';g.strokeStyle='rgba(250,240,218,.85)';g.strokeText(n,48,72);g.fillStyle='#17110d';g.fillText(n,48,72);return new THREE.CanvasTexture(c)};
+const api={state(s){figNow.text=s;if(pR&&!api.mute&&!state.busy)drawPage(pR)},snd:k=>{if(!api.mute)snd(k)},
+  setMode(i){figNow.mode=i;model&&model.mode(i)}};
+function loadModel(){dropModel();const k=SPREADS[state.spread].model;if(!k)return;model=MODELS[k](api);holder.add(model.root);
+  api.mute=true;figNow.mode=0;model.mode(0);api.mute=false;
+  labels=model.labels.map(l=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(l.n),transparent:true,depthTest:false,depthWrite:false}));s.scale.setScalar(.2);s.renderOrder=9;s.raycast=()=>{};s.visible=false;
+    const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(0,0,0),V3(0,0,0)]),new THREE.LineBasicMaterial({color:0x17110d,transparent:true}));ln.frustumCulled=false;ln.raycast=()=>{};ln.visible=false;holder.add(s,ln);return{...l,s,ln}});
+  labA=0}
+function dropModel(){if(!model)return;killTweens(model.root);holder.remove(model.root);model.root.traverse(o=>{if(o.geometry&&!o.isSprite)o.geometry.dispose();const t=o.material&&o.material.map;if(t&&t!==glowTex)t.dispose()});labels.forEach(l=>{holder.remove(l.s,l.ln);l.s.material.map.dispose()});labels=[];model=null}
+function popIn(){if(!model)return;stage.visible=true;model.update(0,0);holder.scale.set(1,.01,1);snd('pop');
+  tween(.35,t=>{board.scale.set(lerp(.2,1,t),lerp(.05,1,t),lerp(.2,1,t))},'out',null,stage);
+  tween(.95,t=>{holder.scale.set(lerp(.35,1,t),Math.max(.01,t),lerp(.35,1,t));holder.rotation.x=(1-t)*-.9},'back',()=>{tween(.4,t=>labA=t,'lin',null,stage)},stage)}
+function popOut(done){killTweens(stage);labA=0;tween(.32,t=>{holder.scale.set(1-.6*t,Math.max(.01,1-t),1-.6*t);holder.rotation.x=-.9*t;board.scale.set(1-.8*t,Math.max(.01,1-t),1-.8*t)},'io',()=>{stage.visible=false;done()},stage)}
+const _v=V3(0,0,0);
+function updateLabels(){if(!model)return;const a=labA;holder.updateWorldMatrix(true,false);labels.forEach(l=>{const on=a>.01&&(!l.vis||l.vis());l.s.visible=l.ln.visible=on;if(!on)return;const o=typeof l.o==='function'?l.o():l.o,off=typeof l.a==='function'?l.a():l.a;
+  _v.set(0,0,0);if(off)_v.set(...off);o.updateWorldMatrix(true,false);if(o.isSprite)o.getWorldPosition(_v);else o.localToWorld(_v);holder.worldToLocal(_v);
+  l.s.position.set(...l.off);const p=l.ln.geometry.attributes.position,e=_v.distanceTo(l.s.position),q=Math.min(.4,.1/e);p.setXYZ(0,_v.x,_v.y,_v.z);p.setXYZ(1,lerp(l.off[0],_v.x,q),lerp(l.off[1],_v.y,q),lerp(l.off[2],_v.z,q));p.needsUpdate=true;l.s.material.opacity=l.ln.material.opacity=a})}
+
+/* ============================================================
+   TURNING PAGES
+   ============================================================ */
+function go(n,viewAfter){if(state.busy||n<0||n>=SPREADS.length||n===state.spread)return;state.busy=true;hideCard();const fwd=n>state.spread;
+  if(model)killTweens(model.root);
+  const raised=flaps.filter(o=>o.t>0);raised.forEach(o=>{killTweens(o.fm);const a=o.t;tween(.3,t=>poseFlap(o,a*(1-t)),'io',null,o.fm)});
+  const start=()=>{clearFlaps();const oL=pL,oR=pR;state.spread=n;loadModel();const nL=makePage(n,'L'),nR=makePage(n,'R');
+    if(viewAfter)state.view=viewAfter;setView(state.view);
+    const end=()=>{tf.visible=tb.visible=false;pL=nL;pR=nR;setTex(mL,pL);setTex(mR,pR);pool.push(oL,oR);buildFlaps();state.busy=false;popIn()};
+    if(REDUCED)return end();
+    if(fwd){setTex(tf,oR);setTex(tb,nL);setTex(mR,nR)}else{setTex(tf,nR);setTex(tb,oL);setTex(mL,nL)}
+    bend(fwd?0:1);tf.visible=tb.visible=true;
+    [nL,nR].forEach(p=>renderer.initTexture(p.tex));
+    snd('page');tween(1.25,t=>bend(fwd?t:1-t),'io',end)};
+  if(stage.visible)popOut(start);else if(raised.length)tween(.32,()=>{},'lin',start);else start()}
+const firstOf=m=>SPREADS.findIndex(s=>s.m===m);
+function step(d){if(state.busy)return;
+  if(state.view!=='both'){if(d>0&&state.view==='left')return setView('right');if(d<0&&state.view==='right')return setView('left');
+    return go(state.spread+d,d>0?'left':'right')}
+  go(state.spread+d)}
+
+/* ============================================================
+   CAMERA
+   ============================================================ */
+const cur={t:V3(0,.2,0),a:0,p:.6,d:12},goal={t:V3(0,.2,0),a:0,p:.6,d:12};
+const portrait=()=>innerWidth/innerHeight<.85;
+function fit(x0,x1,z0,z1,yb,p){                            // distance at which the box fits the screen
+  const a=0,t=V3((x0+x1)/2,.25,(z0+z1)/2),dir=V3(0,Math.cos(p),Math.sin(p)),r=V3(1,0,0),u=V3(0,Math.sin(p),-Math.cos(p));
+  const tv=Math.tan(cam.fov*Math.PI/360),th=tv*cam.aspect,bar=64/innerHeight;let d=0;
+  const pts=[[x0,z0,yb],[x1,z0,yb],[x0,z1,.2],[x1,z1,.2]].map(([x,z,y])=>V3(x,y,z).sub(t));
+  // vertical: top edge must stay under the capsules, bottom edge on screen
+  let lo=2,hi=40;for(let i=0;i<22;i++){d=(lo+hi)/2;let mx=0,top=-9,bot=9;pts.forEach(q=>{const w=d-q.dot(dir);mx=Math.max(mx,Math.abs(q.dot(r))/w/th);const y=q.dot(u)/w/tv;top=Math.max(top,y);bot=Math.min(bot,y)});
+    (mx<.98&&top-bot<1.97-2*bar)?hi=d:lo=d;fit.mid=(top+bot)/2}
+  d=hi;t.addScaledVector(u,(fit.mid+bar)*tv*d);
+  Object.assign(goal,{a,p,d});goal.t.copy(t)}
+function setView(v){state.view=v;const s=SPREADS[state.spread];
+  if(v==='both')fit(-3.2,3.2,-2.75,2.25,s.model?.6:.2,s.model?.6:.4);
+  else if(v==='left')fit(-3.1,.06,-2.1,2.1,.2,.12);
+  else fit(-.06,3.1,-2.1,2.1,s.model?.9:.2,s.model?.58:.12);
+  ui()}
+function camStep(dt,snap){const k=snap||REDUCED?1:1-Math.exp(-dt*5.5);cur.t.lerp(goal.t,k);['a','p','d'].forEach(q=>cur[q]=lerp(cur[q],goal[q],k));
+  cam.position.set(cur.t.x+cur.d*Math.sin(cur.p)*Math.sin(cur.a),cur.t.y+cur.d*Math.cos(cur.p),cur.t.z+cur.d*Math.sin(cur.p)*Math.cos(cur.a));cam.lookAt(cur.t);scene.fog.near=cur.d+3;scene.fog.far=cur.d+19}
+function clampG(){goal.p=Math.min(1.38,Math.max(.03,goal.p));goal.d=Math.min(portrait()?30:17,Math.max(1.7,goal.d));goal.t.x=Math.min(3.4,Math.max(-3.4,goal.t.x));goal.t.z=Math.min(2.8,Math.max(-3,goal.t.z))}
+const ray=new THREE.Raycaster(),nd=new THREE.Vector2();
+const aim=(x,y)=>{nd.set(x/innerWidth*2-1,1-y/innerHeight*2);cam.updateMatrixWorld();ray.setFromCamera(nd,cam)};
+function zoomAt(x,y,f){aim(x,y);const o=ray.ray,k=(.3-o.origin.y)/o.direction.y,d0=goal.d;goal.d*=f;clampG();const r=goal.d/d0;if(k>0&&k<40){const P=o.origin.clone().addScaledVector(o.direction,k);goal.t.lerp(P,Math.max(-.5,1-r))}clampG()}
+function pan(dx,dy){const k=goal.d*Math.tan(cam.fov*Math.PI/360)*2/innerHeight,c=Math.cos(goal.a),s=Math.sin(goal.a),mx=-dx*k,mz=-dy*k/Math.max(.35,Math.cos(goal.p));goal.t.x+=mx*c+mz*s;goal.t.z+=-mx*s+mz*c;clampG()}
+
+/* ============================================================
+   POINTER
+   ============================================================ */
+function pick(x,y){aim(x,y);const list=[];
+  if(stage.visible&&model){const h=ray.intersectObject(stage,true).find(q=>{for(let o=q.object;o;o=o.parent)if(!o.visible)return false;return true});if(h){let o=h.object;while(o&&!o.userData.act)o=o.parent;list.push({d:h.distance,hit:o?{model:o.userData.act}:{none:1},side:'R'})}}
+  flaps.forEach(o=>{if(o.t>.03){o.geo.computeBoundingSphere();const h=ray.intersectObject(o.fm,true)[0];if(h)list.push({d:h.distance,hit:{flap:o.f.id}})}});
+  const h=ray.intersectObjects([mL,mR])[0];
+  if(h){const pg=h.object===mL?pL:pR,px=h.uv.x*PW,py=(1-h.uv.y)*PH,z=pg.hits.filter(q=>px>=q.x&&px<=q.x+q.w&&py>=q.y&&py<=q.y+q.h).sort((a,b)=>a.w*a.h-b.w*b.h)[0];list.push({d:h.distance,hit:z?z.act:{none:1},side:pg.side})}
+  list.sort((a,b)=>a.d-b.d);return list[0]}
+function doAct(a,x,y){
+  if('model' in a)return model.act(a.model);
+  if('mode' in a){if(a.mode!==figNow.mode){snd('tick');api.setMode(a.mode)}return}
+  if('flap' in a)return toggleFlap(a.flap);
+  if('ask' in a){if(state.open[a.ask[0]==='p'?'f'+a.ask.slice(1):a.ask])return toast('The flap is open, so this answer is locked.');state.pick[a.ask]=a.i;snd('pen');return redraw()}
+  if('card' in a)return showCard(a.card,x,y);
+  if('goto' in a)return go(firstOf(a.goto),state.view==='both'?null:'left');
+  if('again' in a){Object.keys(ASK).filter(k=>k[0]==='q').forEach(k=>{delete state.open[k];delete state.pick[k]});flaps.forEach(o=>{if(o.t>0){const t0=o.t;killTweens(o.fm);o.busy=false;tween(.5,t=>poseFlap(o,t0*(1-t)),'io',null,o.fm)}});snd('flap');return redraw()}}
+const ptr=new Map();let moved=0,pinch=0,lastTap={t:0,x:0,y:0},mid=null;
+canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===1)moved=0;else moved=99;pinch=0;mid=null;audio();hideCard();closeMenus()});
+canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);
+  if(!p){if(e.pointerType==='mouse'&&!state.busy&&pL){const h=pick(e.clientX,e.clientY);canvas.style.cursor=h&&!h.hit.none?'pointer':'grab'}return}
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===1){if(moved<8)return;canvas.style.cursor='grabbing';if(e.buttons&2||e.shiftKey)pan(dx,dy);else{goal.a-=dx*.0055;goal.p-=dy*.0045;clampG()}}
+  else if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y),c={x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(pinch){zoomAt(c.x,c.y,pinch/d);if(mid)pan(c.x-mid.x,c.y-mid.y)}pinch=d;mid=c}});
+const up=e=>{if(!ptr.delete(e.pointerId))return;pinch=0;mid=null;if(e.type!=='pointerup'||moved>=8||e.button===2||state.busy)return;const x=e.clientX,y=e.clientY,h=pick(x,y);
+  if(h&&!h.hit.none){lastTap.t=0;return doAct(h.hit,x,y)}
+  const n=performance.now();if(n-lastTap.t<360&&Math.hypot(x-lastTap.x,y-lastTap.y)<30){lastTap.t=0;
+    if(h&&h.side&&state.view!==(h.side==='L'?'left':'right'))setView(h.side==='L'?'left':'right');else setView('both')}else lastTap={t:n,x,y}};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0016))},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Escape'){hideCard();closeMenus()}});
+
+/* ============================================================
+   SOUND (WebAudio, no files)
+   ============================================================ */
+let ac,nb;
+function audio(){if(!state.sound)return;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){}}
+function noise(dur,f0,f1,q,v,delay=0){const t=ac.currentTime+delay,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;s.loop=true;f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+dur*.3);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(ac.destination);s.start(t,Math.random());s.stop(t+dur)}
+function tone(f0,f1,dur,v,type='sine',delay=0){const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+const SND={page(){noise(.55,900,3400,.8,.2);noise(.5,3200,1100,.9,.16,.45);noise(.1,700,400,1,.22,1.05)},flap(){noise(.32,1300,3000,1,.16)},pop(){tone(190,420,.14,.13);noise(.12,900,1800,1,.07)},
+  tick(){tone(1500,900,.04,.06,'triangle')},coin(){tone(2300,2200,.25,.05);tone(3450,3400,.2,.03)},pen(){noise(.07,2600,3400,2,.16);noise(.1,3000,2300,2,.16,.08)},chime(){tone(660,660,.5,.06);tone(990,990,.6,.05,'sine',.1)},
+  drop(){tone(950,320,.16,.1)},roll(){noise(1.6,220,300,2,.22)},engine(){tone(62,95,3.8,.05,'sawtooth');noise(3.8,140,240,2,.1)},thunder(){noise(1.1,320,70,.7,.45)},write(){for(let i=0;i<9;i++)noise(.2,2500,3300,3,.07,i*.32)}};
+function snd(k){if(state.sound&&ac&&ac.state==='running'&&SND[k])SND[k]()}
+
+/* ============================================================
+   INTERFACE
+   ============================================================ */
+const rich=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/_(.+?)_/g,'<i>$1</i>');
+function showCard(id,x,y){const c=$('card');$('cardT').textContent=CARDS[id][0];$('cardP').innerHTML=rich(CARDS[id][1]);c.hidden=false;const r=c.getBoundingClientRect();c.style.left=Math.max(12,Math.min(innerWidth-r.width-12,x-r.width/2))+'px';c.style.top=Math.max(72,Math.min(innerHeight-r.height-12,y+18))+'px';snd('flap')}
+function hideCard(){$('card').hidden=true}
+let tt;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function closeMenus(){['toc','view'].forEach(i=>$(i).hidden=true);$('bToc').setAttribute('aria-expanded','false');$('bView').setAttribute('aria-expanded','false')}
+const hasFlap=b=>Array.isArray(b)&&(b[0]==='flap'||b[0]==='row'&&b.slice(2).some(c=>c.some(hasFlap)));
+function ui(){const s=SPREADS[state.spread],f=firstOf(s.m),n=SPREADS.filter(q=>q.m===s.m).length,i=state.spread-f+1;
+  $('kick').textContent=s.m===0?'Start':s.m===7?'Final':'Module '+s.m;$('part').textContent=n>1?i+' / '+n:'';$('ttl').textContent=s.t;
+  $('dots').innerHTML=MODULES.slice(1).map((_,k)=>'<i class="'+(k+1===s.m?'on':k+1<s.m?'was':'')+'"></i>').join('');
+  $('prev').disabled=state.spread===0&&state.view!=='right';$('next').disabled=state.spread===SPREADS.length-1&&state.view!=='left';
+  $('play').disabled=!s.model&&!s.L.concat(s.R).some(hasFlap);
+  document.querySelectorAll('#toc button').forEach(b=>b.setAttribute('aria-current',+b.dataset.n===state.spread));
+  document.querySelectorAll('#view button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===state.view))}
+$('prev').onclick=()=>{audio();step(-1)};$('next').onclick=()=>{audio();step(1)};
+$('play').onclick=()=>{audio();if(state.busy)return;if(model){if(state.view==='left')setView('right');return model.play()}
+  if(SPREADS[state.spread].quiz)return toast('Choose your answers and lift the flaps yourself.');
+  const c=flaps.filter(o=>!state.open[o.f.id]);if(c.length)toggleFlap(c[0].f.id);else flaps.forEach(o=>toggleFlap(o.f.id))};
+$('snd').onclick=()=>{state.sound=!state.sound;$('snd').setAttribute('aria-pressed',state.sound);$('snd').classList.toggle('off',!state.sound);audio();snd('tick')};
+const menu=(b,m)=>b.onclick=()=>{const h=m.hidden;closeMenus();hideCard();m.hidden=!h;b.setAttribute('aria-expanded',h)};menu($('bToc'),$('toc'));menu($('bView'),$('view'));
+$('toc').innerHTML=SPREADS.map((s,i)=>(i===firstOf(s.m)?'<h3>'+(s.m&&s.m<7?'Module '+s.m:MODULES[s.m])+'</h3>':'')+'<button data-n="'+i+'">'+s.t+'</button>').join('');
+$('toc').onclick=e=>{const n=e.target.dataset.n;if(n!=null){closeMenus();audio();go(+n,state.view==='both'?null:'left')}};
+$('view').onclick=e=>{const v=e.target.dataset.v;if(!v)return;closeMenus();setView(v==='reset'?state.view:v)};
+
+function resize(){const d=Math.min(devicePixelRatio||1,2);renderer.setPixelRatio(d);renderer.setSize(innerWidth,innerHeight,false);uPx.value=d;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();setView(state.view)}
+let last=0,T=0;
+function tick(dt){stepTweens(dt);if(model&&stage.visible)model.update(T,dt);updateLabels();camStep(dt);renderer.render(scene,cam)}
+function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;T+=REDUCED?0:dt;tick(dt);requestAnimationFrame(frame)}
+
+const FACES=['400 34px Alegreya','italic 400 34px Alegreya','500 34px Alegreya','700 34px Alegreya','800 34px Alegreya','italic 700 34px Alegreya','italic 800 34px Alegreya','500 24px "Alegreya Sans"','800 24px "Alegreya Sans"','400 40px Caveat','700 40px Caveat'];
+const fonts=Promise.all(FACES.map(f=>document.fonts.load(f,'Aé–“→Бқәңөұүһі').catch(()=>{})));
+function start(){drawDesk();if(portrait())state.view='left';loadModel();pL=makePage(0,'L');pR=makePage(0,'R');setTex(mL,pL);setTex(mR,pR);buildFlaps();resize();
+  cur.t.copy(goal.t);cur.p=Math.min(1.1,goal.p+.35);cur.a=-.5;cur.d=goal.d*1.4;
+  addEventListener('resize',resize);$('load').hidden=true;requestAnimationFrame(frame);setTimeout(popIn,REDUCED?0:500)}
+Promise.race([fonts,new Promise(r=>setTimeout(r,6000))]).then(()=>{start();fonts.then(()=>{drawDesk();if(!state.busy)redraw()})});
+
+</script>
+</body></html>
