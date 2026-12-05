@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catch the Blue</title>
+<style>
+:root{--bg:#eef4fb;--card:#fff;--ink:#14243c;--mute:#5d708c;--blue:#2f6fe0;--ok:#22a06b;--bad:#e2503f;--gold:#f4b73a;--line:#cfdcf0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1424;--card:#16213a;--ink:#e9f0ff;--mute:#93a6c6;--blue:#6aa0ff;--ok:#4cc38a;--bad:#f07565;--gold:#f6c65a;--line:#2a3a5c}}
+:root[data-theme="dark"]{--bg:#0c1424;--card:#16213a;--ink:#e9f0ff;--mute:#93a6c6;--blue:#6aa0ff;--ok:#4cc38a;--bad:#f07565;--gold:#f6c65a;--line:#2a3a5c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+main{max-width:620px;margin:0 auto;padding:14px 14px 36px}
+h1{text-align:center;font-size:2rem;margin:.1em 0}
+h1 span{color:var(--blue)}
+.sub{text-align:center;color:var(--mute);margin:0 0 12px}
+.hide{display:none!important}
+.hud{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}
+.stage{position:relative;height:300px;border-radius:20px;overflow:hidden;border:3px solid var(--ink);background:linear-gradient(hsl(225 40% 18%),hsl(225 40% 30%));transition:background 1.2s}
+.cl{position:absolute;font-size:2.4rem;opacity:.55;animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-80px)}to{transform:translateX(120vw)}}
+.orb{position:absolute;right:14px;top:10px;font-size:2.4rem;animation:glow 3s ease-in-out infinite alternate}
+@keyframes glow{to{transform:scale(1.15) rotate(10deg)}}
+.drop{position:absolute;top:-60px;padding:10px 16px;border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;font-size:1.05rem;box-shadow:0 6px 18px rgba(0,0,0,.3);white-space:nowrap;animation:fall linear forwards;border:2px solid var(--blue)}
+@keyframes fall{to{top:230px}}
+.drop.good{animation:none;transform:scale(1.4);opacity:0;transition:.4s}
+.drop.nope{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+.msg{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#fff;font-size:.9rem;padding:0 10px;min-height:1.3em;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.pts{position:absolute;color:var(--gold);font-weight:800;font-size:1.4rem;animation:up 1s ease-out forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.bk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.b{border:2px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink);padding:10px 2px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:transform .15s}
+.b span{display:block;font-size:1.8rem}
+.b:hover{transform:translateY(-4px)}
+.b.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.2) rotate(-4deg);background:var(--ok);color:#fff}}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:20px;text-align:center;animation:in .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes in{from{opacity:0;transform:translateY(20px)}}
+.go{display:block;margin:16px auto 0;padding:12px 30px;background:var(--blue);color:#fff;border:0;border-radius:999px;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 0 #1b3f87}
+.go:active{transform:translateY(3px);box-shadow:none}
+.big{font-size:2.4rem;font-weight:800;color:var(--blue)}
+.note{text-align:left;color:var(--mute);font-size:.92rem;padding-left:1.1em}
+@media (prefers-reduced-motion:reduce){.cl,.orb{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Catch the <span>Blue</span></h1>
+<p class="sub">BLUE (English) · КӨК (Kazakh)</p>
+
+<div id="start" class="card">
+<p>Expressions fall from the sky! Tap the bucket with the <b>meaning</b> they carry before they hit the ground. English and Kazakh expressions are mixed together.</p>
+<p style="color:var(--mute)">12 expressions · 3 lives · about 2 minutes</p>
+<button class="go" id="goBtn">Start ☁️</button>
+</div>
+
+<div id="game" class="hide">
+<div class="hud"><span id="sc">⭐ 0</span><span id="nm"></span><span id="lv"></span></div>
+<div class="stage" id="stage"><span class="orb" id="orb">🌙</span><div class="msg" id="msg"></div></div>
+<div class="bk" id="bk"></div>
+</div>
+
+<div id="end" class="card hide">
+<div class="big" id="fin"></div>
+<p id="rk" style="font-size:1.2rem;font-weight:700"></p>
+<ul class="note">
+<li>English blue is often sadness, rarity or noble birth.</li>
+<li>Kazakh көк is sky, freedom, spring, steppe and national identity.</li>
+<li>Think: why does the same colour mean different things?</li>
+</ul>
+<button class="go" id="again">Play again</button>
+</div>
+</main>
+
+<script>
+const B=[["sad","😢","Sadness"],["sky","🕊","Sky & freedom"],["rare","🌙","Rare or sudden"],["noble","👑","Noble birth"]];
+const W=[
+["Feel blue","sad","Feel sad (English)"],["Have the blues","sad","Sadness, linked to blues music"],["Көңілі түсу","sad","Kazakh uses the heart and spirit for sadness"],["Жаны жабырқау","sad","Kazakh: a downcast soul"],
+["Көк аспан","sky","Freedom, openness, harmony"],["Көк байрақ","sky","Independence and unity"],["Көктем","sky","Spring and renewal"],["Көк Тәңірі","sky","Eternal sky, spirituality"],["Көк дала","sky","The steppe: nature and homeland"],
+["Once in a blue moon","rare","Very rarely"],["Out of the blue","rare","Suddenly, unexpectedly"],["Көк аспаннан түскендей","rare","Out of the blue in Kazakh"],["Жүз жылда бір","rare","Once in 100 years: rarity"],
+["Blue blood","noble","Aristocratic ancestry"],["Ақсүйек","noble","Kazakh noble ancestry"]
+];
+const N=12,L=3;
+let q,i,sc,lv,t0,cur,dur,busy;
+const $=id=>document.getElementById(id);
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,r)=>p[0]-r[0]).map(x=>x[1]);
+function show(id){["start","game","end"].forEach(k=>$(k).classList.toggle("hide",k!==id))}
+B.forEach(b=>{const e=document.createElement("button");e.className="b";e.id="b_"+b[0];e.innerHTML=`<span>${b[1]}</span>${b[2]}`;e.onclick=()=>choose(b[0]);$("bk").appendChild(e)});
+function clouds(){document.querySelectorAll(".cl").forEach(c=>c.remove());for(let k=0;k<5;k++){const c=document.createElement("span");c.className="cl";c.textContent="☁️";c.style.top=(10+Math.random()*150)+"px";c.style.animationDuration=(14+Math.random()*16)+"s";c.style.animationDelay=(-Math.random()*20)+"s";$("stage").appendChild(c)}}
+function sky(p){$("stage").style.background=`linear-gradient(hsl(215 ${40+p*50}% ${18+p*42}%),hsl(200 ${40+p*45}% ${30+p*40}%))`;$("orb").textContent=p>.5?"☀️":"🌙"}
+function start(){q=sh(W).slice(0,N);i=0;sc=0;lv=L;show("game");clouds();sky(0);next()}
+function hud(){$("sc").textContent="⭐ "+sc;$("nm").textContent=(i+1)+"/"+N;$("lv").textContent="☁️".repeat(lv)+"🌧".repeat(L-lv)}
+function next(){
+  if(i>=N||lv<=0)return end();
+  busy=false;hud();sky(i/N);
+  const w=q[i];cur=w;dur=Math.max(4,8-i*.3);
+  const d=document.createElement("div");d.className="drop";d.id="drop";d.textContent=w[0];
+  d.style.left=(5+Math.random()*45)+"%";d.style.animationDuration=dur+"s";
+  d.onanimationend=()=>{if(!busy)resolve(false,null,true)};
+  $("stage").appendChild(d);t0=performance.now();$("msg").textContent="";
+}
+function choose(k){if(busy||!cur)return;resolve(k===cur[1],k,false)}
+function resolve(ok,k,miss){
+  busy=true;const d=$("drop");
+  const frac=Math.min(1,(performance.now()-t0)/(dur*1000));
+  if(ok){
+    const p=10+Math.round((1-frac)*10);sc+=p;
+    d.classList.add("good");
+    const e=$("b_"+k);e.classList.remove("pop");void e.offsetWidth;e.classList.add("pop");
+    const f=document.createElement("div");f.className="pts";f.textContent="+"+p;f.style.left="45%";f.style.top="150px";$("stage").appendChild(f);setTimeout(()=>f.remove(),1000);
+    $("msg").textContent="✔ "+cur[0]+": "+cur[2];
+  }else{
+    lv--;d.classList.add("nope");d.style.animation="shake .4s";
+    const right=B.find(b=>b[0]===cur[1])[2];
+    $("msg").textContent=(miss?"Too slow! ":"Not quite! ")+cur[0]+" → "+right+" ("+cur[2]+")";
+  }
+  hud();
+  setTimeout(()=>{d.remove();i++;next()},1700);
+}
+function end(){
+  show("end");$("fin").textContent="⭐ "+sc;
+  $("rk").textContent=lv<=0?"🌧 Stormy day: try again!":sc>=200?"☀️ Sky Master":sc>=140?"🌤 Cloud Rider":"⛅ Sky Explorer";
+}
+$("goBtn").onclick=start;$("again").onclick=start;
+</script>
+</body>
+</html>

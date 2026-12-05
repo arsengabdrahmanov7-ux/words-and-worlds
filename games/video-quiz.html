@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Culture Quiz</title>
+<style>
+:root{--a:#2b2a6b;--b:#5b4bc4;--c:#d65a9a;--paper:#fff8ec;--ink:#1c1840;--ok:#38c98a;--bad:#ef5a6f;--y:#ffd75e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:linear-gradient(160deg,var(--a),var(--b) 55%,var(--c));color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+.wrap{height:100%;display:flex;align-items:center;justify-content:center;padding:12px}
+.phone{position:relative;height:min(100%,860px);aspect-ratio:9/16;max-width:100%;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.cover{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,30,.35);border:0;cursor:pointer;color:#fff;width:100%}
+.cover span{width:92px;height:92px;border-radius:50%;background:var(--y);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:pulse 1.6s ease-in-out infinite}
+.cover svg{width:40px;margin-left:8px}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.quiz{position:fixed;inset:0;padding:22px 16px;background:linear-gradient(160deg,var(--a),var(--b) 55%,var(--c));overflow:auto;display:flex}
+.qin{width:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:12px}
+.quiz[hidden]{display:none}
+.tag{font:800 12px/1 system-ui;letter-spacing:.14em;color:var(--y);text-transform:uppercase}
+h1{font-size:clamp(22px,4.6vw,38px);line-height:1.05;margin:0;text-transform:uppercase}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--paper);color:var(--ink);border:0;border-radius:14px;padding:14px;font:600 16px/1.25 system-ui;cursor:pointer;opacity:0;transform:translateY(16px);animation:in .45s forwards;transition:transform .15s}
+.opt:nth-of-type(2){animation-delay:.12s}.opt:nth-of-type(3){animation-delay:.24s}
+@keyframes in{to{opacity:1;transform:none}}
+.opt:hover:not(:disabled){transform:translateX(6px)}
+.opt i{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:800 15px system-ui;color:#fff;font-style:normal}
+.opt:disabled{opacity:1;transform:none;animation:none;cursor:default}.opt.ok{background:#6fe0ae;animation:pop .5s}.opt.bad{background:#ffb4bf;animation:shake .4s}
+@keyframes pop{50%{transform:scale(1.04)}}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fb{background:#1c1d4a;border-radius:12px;padding:12px 14px;font-weight:700;color:#7ff0c0}
+.fb.no{color:#ffc2cb}
+.take{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px;text-align:center;font:700 20px/1.3 system-ui;animation:in .6s .2s both}
+.take small{display:block;font:800 12px system-ui;letter-spacing:.14em;color:var(--b);margin-bottom:8px}
+.row{display:flex;gap:10px}
+.btn{flex:1;border:0;border-radius:999px;padding:12px;background:var(--y);color:var(--ink);font:800 15px system-ui;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.18);color:#fff}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important;transform:none!important}}
+</style></head><body>
+<div class="wrap"><div class="phone">
+ <video id="v" src="../media/culture-quiz.mp4" playsinline preload="auto"></video>
+ <button class="cover" id="cover" aria-label="Play the video"><span><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z" fill="#1c1840"/></svg></span></button>
+ <div class="quiz" id="quiz" hidden><div class="qin">
+  <div class="tag">Culture quiz · your turn</div>
+  <h1>What is the cultural misunderstanding?</h1>
+  <div id="opts"></div>
+  <div id="fb"></div>
+  <div class="take" id="take" hidden><small>THE TAKEAWAY</small>Australian communication is often informal and values personal space and equality.</div>
+  <div class="row"><button class="btn ghost" id="again">Watch again</button><button class="btn" id="reset">Try again</button></div>
+ </div></div>
+</div></div>
+<script>
+{
+const STOP=20.1, Q=[['A','#ef6f8a','The student is too informal.'],['B','#8f7cf0','There are differences in personal space and forms of address.'],['C','#f0b93a','The supervisor does not want to talk.']], RIGHT=1;
+const v=document.getElementById('v'),cover=document.getElementById('cover'),quiz=document.getElementById('quiz'),opts=document.getElementById('opts'),fb=document.getElementById('fb'),take=document.getElementById('take');
+function ask(){v.pause();quiz.hidden=false;fb.innerHTML='';take.hidden=true;
+  opts.innerHTML=Q.map((q,i)=>'<button class="opt" data-i="'+i+'"><i style="background:'+q[1]+'">'+q[0]+'</i>'+q[2]+'</button>').join('');
+  opts.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;opts.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+    opts.children[RIGHT].classList.add('ok');if(i!==RIGHT)b.classList.add('bad');
+    fb.innerHTML='<div class="fb'+(i===RIGHT?'':' no')+'">'+(i===RIGHT?'CORRECT: B! ':'Not quite. The answer is B. ')+'Different expectations about space and formality.</div>';take.hidden=false})}
+function play(){quiz.hidden=true;cover.hidden=true;if(v.currentTime>=STOP-.05)v.currentTime=0;v.play().catch(()=>{cover.hidden=false})}
+v.addEventListener('timeupdate',()=>{if(v.currentTime>=STOP)ask()});
+v.addEventListener('seeking',()=>{if(v.currentTime>STOP)v.currentTime=STOP-.05});
+v.addEventListener('ended',ask);
+cover.onclick=play;document.getElementById('again').onclick=()=>{v.currentTime=0;play()};document.getElementById('reset').onclick=ask;
+}
+</script>
+</body></html>

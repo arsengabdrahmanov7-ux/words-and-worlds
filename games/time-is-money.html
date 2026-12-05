@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time Is Money</title>
+<style>
+:root{--bg:#fff7e0;--card:#fffdf5;--ink:#2b2210;--mute:#7b6a46;--gold:#f2b01e;--gold2:#c98a05;--ok:#23915a;--bad:#d1432f;--line:#ecdcae;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15110a;--card:#221b0f;--ink:#f7ecd0;--mute:#b3a077;--gold:#ffc83d;--gold2:#e0a010;--ok:#4cc38a;--bad:#f06a58;--line:#3b2f17}}
+:root[data-theme="dark"]{--bg:#15110a;--card:#221b0f;--ink:#f7ecd0;--mute:#b3a077;--gold:#ffc83d;--gold2:#e0a010;--ok:#4cc38a;--bad:#f06a58;--line:#3b2f17}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+main{max-width:640px;margin:0 auto;padding:16px 16px 40px;position:relative;z-index:2}
+h1{font-family:Georgia,serif;font-size:2.4rem;text-align:center;margin:.1em 0}
+h1 span{color:var(--gold2)}
+.hide{display:none!important}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.center{text-align:center}
+.clock{width:120px;height:120px;margin:10px auto;position:relative}
+.clock svg{width:100%;height:100%}
+.hand{transform-origin:60px 60px;animation:spin 6s linear infinite}
+.hand2{transform-origin:60px 60px;animation:spin 72s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.go{display:block;margin:18px auto 0;padding:14px 34px;border:0;border-radius:999px;background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2b2210;font-size:1.15rem;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #9a6a00;transition:transform .1s}
+.go:hover{transform:translateY(-2px)}.go:active{transform:translateY(3px);box-shadow:0 1px 0 #9a6a00}
+.hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}
+.bank{font-size:1.2rem}
+.bank.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.4);color:var(--ok)}}
+.pot{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ring{position:relative;width:64px;height:64px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:1rem}
+.potbox{flex:1}
+.potbox small{color:var(--mute)}
+.potv{font-size:1.8rem;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums}
+.tag{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold2);font-weight:700}
+.q{font-family:Georgia,serif;font-size:1.3rem;line-height:1.35;margin:.4em 0 .8em}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 15px;border:2px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:inherit;cursor:pointer;animation:slide .4s both;transition:transform .15s,border-color .15s}
+.opt:nth-child(2){animation-delay:.08s}.opt:nth-child(3){animation-delay:.16s}
+@keyframes slide{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+.opt:hover:not(:disabled){border-color:var(--gold);transform:translateX(6px)}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff;animation:glow .6s}
+.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+@keyframes glow{50%{transform:scale(1.04)}}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.fb{min-height:1.4em;margin-top:10px;color:var(--mute);font-size:.95rem}
+.big{font-size:3.4rem;font-weight:800;color:var(--gold2);text-align:center;font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:.92rem;padding-left:1.1em}
+.coin{position:fixed;top:-40px;font-size:1.8rem;pointer-events:none;z-index:1;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+.float{position:fixed;z-index:5;font-weight:800;font-size:1.6rem;color:var(--ok);pointer-events:none;animation:up 1.1s ease-out forwards}
+@keyframes up{to{transform:translateY(-80px);opacity:0}}
+.bgc{position:fixed;font-size:1.6rem;opacity:.18;animation:drift 9s ease-in-out infinite;z-index:0}
+@keyframes drift{50%{transform:translateY(-26px) rotate(20deg)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<span class="bgc" style="left:6%;top:18%">🪙</span><span class="bgc" style="right:8%;top:30%;animation-delay:-3s">💰</span><span class="bgc" style="left:12%;bottom:12%;animation-delay:-5s">⏳</span><span class="bgc" style="right:10%;bottom:16%;animation-delay:-2s">🪙</span>
+<main>
+<h1>Time Is <span>Money</span></h1>
+
+<div id="start" class="card center">
+<div class="clock"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="var(--gold)" stroke="var(--gold2)" stroke-width="6"/><circle cx="60" cy="60" r="44" fill="var(--card)"/><line class="hand" x1="60" y1="60" x2="60" y2="22" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><line class="hand2" x1="60" y1="60" x2="60" y2="34" stroke="var(--gold2)" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="60" r="5" fill="var(--ink)"/></svg></div>
+<p>Every question has a <b>prize pot that melts away</b> as the clock ticks. Answer fast and you keep more money. Wait too long and your cash burns!</p>
+<p style="color:var(--mute)">8 questions · 15 seconds each · English, Kazakh &amp; Russian time proverbs</p>
+<button class="go" id="goBtn">Start the clock ⏱</button>
+</div>
+
+<div id="game" class="card hide">
+<div class="hud"><span id="num"></span><span class="bank" id="bank">💰 $0</span></div>
+<div class="pot">
+<div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="var(--line)" stroke-width="6"/><circle id="arc" cx="32" cy="32" r="28" fill="none" stroke="var(--gold)" stroke-width="6" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="0"/></svg><b id="sec"></b></div>
+<div class="potbox"><small>Prize pot (melting…)</small><div class="potv" id="pot"></div></div>
+</div>
+<div class="tag" id="tag"></div>
+<div class="q" id="q"></div>
+<div id="opts"></div>
+<div class="fb" id="fb"></div>
+<button class="go hide" id="next">Next →</button>
+</div>
+
+<div id="end" class="card hide">
+<div class="tag center">Your final bank</div>
+<div class="big" id="total"></div>
+<p class="center" id="rank" style="font-size:1.3rem;font-weight:700"></p>
+<ul class="note">
+<li>These are broad cultural tendencies, not fixed traits of every person.</li>
+<li>Final question: “Time is money” or “Уақыт – алтыннан қымбат” (time is more precious than gold). Which motto would you live by, and why?</li>
+</ul>
+<button class="go" id="again">Play again</button>
+</div>
+</main>
+
+<script>
+const Q=[
+{t:"Proverbs",q:"“Time is money.” Which Kazakh proverb says that time is even more precious than gold?",a:"Уақыт – алтыннан қымбат",w:["Уақыт зымырап өтеді","Ештен кеш жақсы"],e:"Same value (time is a treasure), different image: money vs. gold."},
+{t:"Proverbs",q:"“Time and tide wait for no man.” Pick the Russian equivalent.",a:"Время никого не ждёт",w:["Всему своё время","Время – деньги"],e:"Kazakh version: Уақыт ешкімді күтпейді."},
+{t:"Proverbs",q:"“Make hay while the sun shines.” Pick the Kazakh equivalent.",a:"Темірді қызған кезде соқ",w:["Әр нәрсенің өз уақыты бар","Өткен уақыт қайтып келмейді"],e:"Russian version: Куй железо, пока горячо. Act at the right moment!"},
+{t:"Spot the impostor",q:"“A stitch in time saves nine” ↔ “Ауруын жасырған өледі”. What is true?",a:"Related idea, but not a direct equivalent",w:["It is an exact equivalent","It is a word-for-word translation"],e:"Impostor caught! Similar idea, but not a direct match."},
+{t:"Metaphors",q:"“Time is a thief.” What does this metaphor mean?",a:"Time takes away youth and opportunities",w:["Time is a valuable resource","Time flows continuously"],e:"Time is money = resource · river = flow · thief = loss · healer = comfort."},
+{t:"Culture: a friend is 30 minutes late",q:"“We lost half an hour. Time is money!” Which culture is reacting?",a:"🇬🇧 English",w:["🇰🇿 Kazakh","🇷🇺 Russian"],e:"English: efficiency, schedules, time as a resource."},
+{t:"Culture: a friend is 30 minutes late",q:"“No problem, what matters is that we met. The event is more important than the clock.”",a:"🇰🇿 Kazakh",w:["🇬🇧 English","🇷🇺 Russian"],e:"Kazakh: flexibility, patience, event-oriented time."},
+{t:"Culture: a friend is 30 minutes late",q:"“You broke our agreement. It’s a matter of responsibility and punctuality.”",a:"🇷🇺 Russian",w:["🇬🇧 English","🇰🇿 Kazakh"],e:"Russian: responsibility, discipline, punctuality."}
+];
+const T=15,MAX=100,MIN=10,C=175.9;
+let i,bank,left,tm,done,shown;
+const $=id=>document.getElementById(id);
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const pot=()=>Math.max(MIN,Math.round(MAX*left/T/5)*5);
+function show(id){["start","game","end"].forEach(k=>$(k).classList.toggle("hide",k!==id))}
+function rain(n,em){for(let k=0;k<n;k++){const c=document.createElement("div");c.className="coin";c.textContent=em||"🪙";c.style.left=Math.random()*95+"vw";c.style.animationDuration=(1.6+Math.random()*1.6)+"s";c.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),4000)}}
+function pop(txt,el,col){const r=el.getBoundingClientRect(),f=document.createElement("div");f.className="float";f.textContent=txt;f.style.left=(r.left+r.width/2-20)+"px";f.style.top=r.top+"px";if(col)f.style.color=col;document.body.appendChild(f);setTimeout(()=>f.remove(),1200)}
+function count(el,to,pre){let n=0;const s=Math.max(1,Math.ceil(to/40));const t=setInterval(()=>{n=Math.min(to,n+s);el.textContent=pre+n;if(n>=to)clearInterval(t)},30)}
+function start(){i=0;bank=0;show("game");load()}
+function load(){
+  const c=Q[i];done=false;left=T;
+  $("num").textContent="Question "+(i+1)+"/"+Q.length;
+  $("bank").textContent="💰 $"+bank;
+  $("tag").textContent=c.t;$("q").textContent=c.q;$("fb").textContent="";
+  $("next").classList.add("hide");$("game").classList.remove("shake");
+  const g=$("game");g.style.animation="none";void g.offsetWidth;g.style.animation="";
+  const o=$("opts");o.innerHTML="";
+  sh([c.a,...c.w]).forEach(t=>{const b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=()=>{if(!done)finish(b,t===c.a,false)};o.appendChild(b)});
+  clearInterval(tm);tick();
+  tm=setInterval(()=>{left-=.1;if(left<=0){left=0;tick();finish(null,false,true)}else tick()},100);
+}
+function tick(){
+  $("arc").style.strokeDashoffset=C*(1-left/T);
+  $("arc").style.stroke=left<5?"var(--bad)":"var(--gold)";
+  $("sec").textContent=Math.ceil(left);
+  $("pot").textContent="$"+pot();
+}
+function finish(b,ok,timeout){
+  done=true;clearInterval(tm);
+  const c=Q[i],won=pot();
+  [...$("opts").children].forEach(x=>{x.disabled=true;if(x.textContent===c.a)x.classList.add("ok")});
+  if(ok){
+    bank+=won;$("bank").textContent="💰 $"+bank;$("bank").classList.remove("bump");void $("bank").offsetWidth;$("bank").classList.add("bump");
+    rain(8+Math.floor(won/10));pop("+$"+won,$("pot"));
+  }else{
+    if(b)b.classList.add("bad");
+    $("game").classList.add("shake");rain(6,"🔥");pop("-$"+won+" burned",$("pot"),"var(--bad)");
+  }
+  $("fb").textContent=(ok?"Nice! ":timeout?"Time’s up! ":"Not this time. ")+c.e;
+  $("next").textContent=i===Q.length-1?"See my bank →":"Next →";
+  $("next").classList.remove("hide");
+}
+function end(){
+  show("end");count($("total"),bank,"$");
+  const m=Q.length*MAX;
+  $("rank").textContent=bank>=m*.8?"🏆 Time Tycoon":bank>=m*.55?"💼 Time Banker":bank>=m*.3?"⌛ Time Saver":"💤 Time Waster (it happens!)";
+  rain(Math.round(bank/20)+5);
+}
+$("goBtn").onclick=start;$("again").onclick=start;
+$("next").onclick=()=>{i++;i<Q.length?load():end()};
+</script>
+</body>
+</html>

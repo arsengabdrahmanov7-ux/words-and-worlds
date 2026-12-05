@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Getaway: Partners in Crime</title>
+<style>
+:root{--bg:#efe3c8;--card:#f8f0dc;--ink:#2a2118;--mute:#7a6648;--red:#a82a1d;--gold:#c8901a;--ok:#2f7d4f;--line:#d6c397;--sky1:#f3c98b;--sky2:#e9a76a;--road:#3a3430;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17120e;--card:#241d16;--ink:#f2e6cc;--mute:#b3a07c;--red:#e0553f;--gold:#e8ac38;--ok:#4cc38a;--line:#3d3123;--sky1:#4a2e3a;--sky2:#8a4a3a;--road:#0f0d0b}}
+:root[data-theme="dark"]{--bg:#17120e;--card:#241d16;--ink:#f2e6cc;--mute:#b3a07c;--red:#e0553f;--gold:#e8ac38;--ok:#4cc38a;--line:#3d3123;--sky1:#4a2e3a;--sky2:#8a4a3a;--road:#0f0d0b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;overflow-x:hidden}
+main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:2.1rem;text-align:center;margin:.1em 0;letter-spacing:.04em;text-transform:uppercase}
+h1 span{color:var(--red)}
+.sub{text-align:center;color:var(--mute);font-style:italic;margin:0 0 12px}
+.hide{display:none!important}
+.scene{position:relative;height:130px;border-radius:16px;overflow:hidden;border:3px solid var(--ink);background:linear-gradient(var(--sky1),var(--sky2));margin-bottom:14px}
+.sun{position:absolute;right:12%;top:14px;width:46px;height:46px;border-radius:50%;background:var(--gold);box-shadow:0 0 30px var(--gold)}
+.city{position:absolute;bottom:34px;left:0;width:200%;height:40px;font-size:1.6rem;letter-spacing:6px;white-space:nowrap;opacity:.5;animation:pan 30s linear infinite}
+@keyframes pan{to{transform:translateX(-50%)}}
+.road{position:absolute;bottom:0;left:0;right:0;height:36px;background:var(--road)}
+.road i{position:absolute;top:16px;left:0;right:0;height:4px;background:repeating-linear-gradient(90deg,#f2e6cc 0 28px,transparent 28px 60px);animation:dash .5s linear infinite}
+.boost .road i{animation-duration:.12s}.boost .city{animation-duration:6s}
+@keyframes dash{to{background-position-x:-60px}}
+.car,.cop{position:absolute;bottom:22px;font-size:2.3rem;transition:left .9s cubic-bezier(.3,1.2,.4,1);animation:bob .35s ease-in-out infinite alternate}
+.car{transform:scaleX(-1)}
+.cop{transform:scaleX(-1)}
+@keyframes bob{to{margin-bottom:3px}}
+.skid .car{animation:skid .7s}
+@keyframes skid{30%{transform:scaleX(-1) rotate(24deg)}60%{transform:scaleX(-1) rotate(-14deg)}}
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+.skid .flash{animation:siren .8s}
+@keyframes siren{0%,50%{background:rgba(220,40,40,.5);opacity:1}25%,75%{background:rgba(40,80,230,.5);opacity:1}100%{opacity:0}}
+.flag{position:absolute;right:6px;bottom:30px;font-size:2rem}
+.hud{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px;font-size:.95rem}
+.lives{letter-spacing:3px}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:18px;box-shadow:5px 5px 0 var(--ink);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(20px) rotate(-1deg)}to{opacity:1;transform:none}}
+.center{text-align:center}
+.tag{font-family:"Courier New",monospace;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:700}
+.q{font-size:1.25rem;line-height:1.35;margin:.4em 0 .8em}
+.bar{height:7px;background:var(--line);border-radius:7px;overflow:hidden;margin:8px 0 12px}
+.bar i{display:block;height:100%;width:100%;background:var(--red);transition:width .1s linear}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;background:transparent;color:var(--ink);border:2px solid var(--ink);border-radius:10px;font:inherit;cursor:pointer;animation:in .35s both;transition:transform .12s,background .12s}
+.opt:nth-child(2){animation-delay:.07s}.opt:nth-child(3){animation-delay:.14s}
+@keyframes in{from{opacity:0;transform:translateX(-26px)}}
+.opt:hover:not(:disabled){transform:translateX(6px);background:var(--line)}
+.opt.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.bad{background:var(--red);color:#fff;border-color:var(--red)}
+.fb{min-height:1.4em;margin-top:10px;color:var(--mute);font-size:.95rem;font-style:italic}
+.go{display:block;margin:16px auto 0;padding:12px 30px;background:var(--red);color:#fff;border:2px solid var(--ink);border-radius:999px;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.poster{border:3px double var(--ink);padding:14px;margin-bottom:8px}
+.poster b{display:block;font-size:1.5rem;letter-spacing:.2em;color:var(--red)}
+.big{font-size:2.2rem;font-weight:700;margin:.2em 0}
+.note{color:var(--mute);font-size:.92rem;padding-left:1.1em}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>The <span>Getaway</span></h1>
+<p class="sub">Partners in crime, 1930s style</p>
+
+<div class="scene" id="scene">
+<div class="sun"></div>
+<div class="city">🏚 🏛 🏚 🏢 🏚 🏛 🏚 🏢 🏚 🏛 🏚 🏢 🏚 🏛 🏚 🏢</div>
+<div class="road"><i></i></div>
+<div class="flag">🏁</div>
+<div class="cop" id="cop">🚓</div>
+<div class="car" id="car">🚗</div>
+<div class="flash"></div>
+</div>
+
+<div id="start" class="card center">
+<div class="poster"><b>WANTED</b>Bonnie &amp; Clyde<br><small>for being the most famous duo in English idioms</small></div>
+<p>Answer 6 questions to drive to the state line. Each mistake lets the police get closer. Three mistakes and you’re busted!</p>
+<button class="go" id="goBtn">Hit the gas 🚗💨</button>
+</div>
+
+<div id="game" class="card hide">
+<div class="hud"><span id="num"></span><span class="lives" id="lives"></span></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="tag" id="tag"></div>
+<div class="q" id="q"></div>
+<div id="opts"></div>
+<div class="fb" id="fb"></div>
+<button class="go hide" id="next">Next →</button>
+</div>
+
+<div id="end" class="card center hide">
+<div class="big" id="title"></div>
+<p id="msg" style="font-size:1.1rem"></p>
+<ul class="note" style="text-align:left">
+<li>Today “Bonnie and Clyde” means loyalty, not crime: romantic partners or best friends.</li>
+<li>Think: which duo would your culture pick? Aldar Köse? Ostap Bender? Why?</li>
+</ul>
+<button class="go" id="again">Play again</button>
+</div>
+</main>
+
+<script>
+const Q=[
+{t:"History",q:"Bonnie Parker and Clyde Barrow were active in the 1930s, during…",a:"The Great Depression",w:["World War II","The Industrial Revolution"],e:"1931–1934, a time when many saw outlaws as rebels against a broken system."},
+{t:"Meaning today",q:"“We’re like Bonnie and Clyde!” What does this mean in everyday English?",a:"We’re loyal partners in crime",w:["We rob banks together","We hate each other"],e:"The criminal meaning is gone: it now expresses loyalty and shared adventure."},
+{t:"Onomastics",q:"Two real people become a general symbol (“a modern-day Bonnie and Clyde”). This process is called…",a:"Appellativization (deonymization)",w:["Abbreviation","Literal translation"],e:"A name turns into a common cultural symbol used with articles and comparisons."},
+{t:"Source",q:"Unlike Romeo and Juliet, Bonnie and Clyde comes from…",a:"Real history, later mythologized by cinema",w:["A Shakespeare play","An ancient legend"],e:"Real outlaws, then the 1967 film and pop songs made them icons."},
+{t:"Kazakh culture",q:"A witty Kazakh folk trickster who outsmarts greedy elites:",a:"Aldar Köse (Алдар Көсе)",w:["Ostap Bender","Stepan Razin"],e:"Kazakh memory loves clever solo tricksters and sacred friendship (адал достық)."},
+{t:"Russian culture",q:"“The great schemer,” a charming Russian adventurer:",a:"Ostap Bender (Остап Бендер)",w:["Aldar Köse","Clyde Barrow"],e:"Russian memory romanticizes clever adventurers and rebels like Stepan Razin."}
+];
+const T=12,L=3;
+let i,miss,left,tm,done;
+const $=id=>document.getElementById(id);
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+function show(id){["start","game","end"].forEach(k=>$(k).classList.toggle("hide",k!==id))}
+function place(){
+  const car=8+(i/Q.length)*66;
+  $("car").style.left=car+"%";
+  $("cop").style.left=Math.max(-12,car-34+miss*11)+"%";
+}
+function lives(){$("lives").textContent="♥".repeat(L-miss)+"♡".repeat(miss)}
+function start(){i=0;miss=0;show("game");place();load()}
+function load(){
+  const c=Q[i];done=false;left=T;
+  $("scene").classList.remove("boost","skid");
+  $("num").textContent="Mile "+(i+1)+" of "+Q.length;lives();
+  $("tag").textContent=c.t;$("q").textContent=c.q;$("fb").textContent="";
+  $("next").classList.add("hide");
+  const g=$("game");g.style.animation="none";void g.offsetWidth;g.style.animation="";
+  const o=$("opts");o.innerHTML="";
+  sh([c.a,...c.w]).forEach(t=>{const b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=()=>{if(!done)finish(b,t===c.a,false)};o.appendChild(b)});
+  clearInterval(tm);$("bar").style.width="100%";
+  tm=setInterval(()=>{left-=.1;$("bar").style.width=Math.max(0,left/T*100)+"%";if(left<=0)finish(null,false,true)},100);
+}
+function finish(b,ok,timeout){
+  done=true;clearInterval(tm);
+  const c=Q[i];
+  [...$("opts").children].forEach(x=>{x.disabled=true;if(x.textContent===c.a)x.classList.add("ok")});
+  const sc=$("scene");
+  if(ok){i++;sc.classList.add("boost");place();setTimeout(()=>sc.classList.remove("boost"),1100)}
+  else{if(b)b.classList.add("bad");miss++;sc.classList.remove("skid");void sc.offsetWidth;sc.classList.add("skid");place();lives()}
+  $("fb").textContent=(ok?"Smooth driving! ":timeout?"Too slow! ":"The cops are closing in! ")+c.e;
+  const over=miss>=L,won=i>=Q.length;
+  $("next").textContent=over||won?"Finish →":"Next →";
+  $("next").classList.remove("hide");
+  $("next").onclick=()=>over||won?end(won&&!over):load();
+}
+function end(win){
+  show("end");
+  if(!win){$("title").textContent="🚨 Busted!";$("msg").textContent="The police caught you. Even loyal partners need to read the history first. Try again!";return}
+  $("title").textContent=miss===0?"🏆 Legendary Duo":miss===1?"💞 Loyal Partner":"🕶 Trusty Sidekick";
+  $("msg").textContent="Clean getaway! You crossed the state line with "+(L-miss)+" "+(L-miss===1?"life":"lives")+" left.";
+}
+$("goBtn").onclick=start;$("again").onclick=start;
+i=0;miss=0;place();
+</script>
+</body>
+</html>

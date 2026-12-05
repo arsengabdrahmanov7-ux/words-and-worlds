@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Case of the Pointless Delivery</title>
+<style>
+:root{--navy:#14213d;--navy2:#1d2f55;--beige:#f1e4c8;--paper:#f7edd5;--burg:#7b1e2b;--gold:#c9a227;--ink:#2a2118;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(circle at 20% 0,#22365f,#0d1527 70%) fixed;color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.5;min-height:100vh}
+header{text-align:center;padding:22px 12px 8px;color:var(--beige)}
+header small{letter-spacing:.3em;color:var(--gold);font-size:.8rem}
+h1{font-size:clamp(1.8rem,4.5vw,3rem);margin:.2em 0;font-variant:small-caps;letter-spacing:.04em}
+h2{font-size:clamp(1.4rem,3vw,2rem);color:var(--burg);margin:.1em 0 .3em;border-bottom:3px double var(--gold);padding-bottom:6px}
+h3{margin:.2em 0}
+nav{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;background:#0d1527ee;backdrop-filter:blur(6px);padding-top:calc(8px + env(safe-area-inset-top,0px))}
+nav button{background:var(--navy2);color:var(--beige);border:1px solid var(--gold);padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit;font-size:.9rem;transition:.2s}
+nav button:hover{transform:translateY(-2px)}
+nav button.on{background:var(--gold);color:var(--navy);font-weight:bold}
+#score{color:var(--gold);align-self:center;padding:0 10px;font-weight:bold}
+main{max-width:1050px;margin:14px auto;padding:0 12px 40px}
+.sec{display:none;animation:fade .5s}.sec.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}}
+.paper{background:var(--paper);background-image:repeating-linear-gradient(0deg,#0000 0 3px,#8a6d3b0d 3px 4px);border:2px solid var(--gold);border-radius:10px;padding:20px;box-shadow:0 8px 24px #0008}
+.card{background:#fffaf0;border:1px solid #c9a22788;border-radius:8px;padding:14px;margin:10px 0;box-shadow:2px 3px 0 #0002}
+.note{background:#e9d9b2;border-left:5px solid var(--burg);padding:6px 12px;margin:8px 0;border-radius:4px;font-size:.92rem}
+button.b,.opts button,.go{background:var(--burg);color:#fff;border:0;padding:9px 16px;border-radius:6px;cursor:pointer;font:inherit;margin:3px;transition:.2s}
+button.b:hover,.opts button:hover,.go:hover{filter:brightness(1.2);transform:scale(1.03)}
+.alt{background:var(--navy)!important}
+button:disabled{opacity:.5;cursor:default;transform:none!important}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px}
+.opts button{text-align:left;background:var(--navy)}
+.opts button.ok{background:#2e7d32}.opts button.no{background:#b3261e}
+.fb{margin-top:8px;font-weight:bold}.fb.ok{color:#2e7d32}.fb.no{color:#b3261e}
+.stamp{display:inline-block;border:4px solid var(--burg);color:var(--burg);padding:4px 14px;font-weight:bold;letter-spacing:.15em;transform:rotate(-6deg);border-radius:6px;animation:pop .5s;font-size:1.2rem}
+@keyframes pop{from{transform:scale(2) rotate(-20deg);opacity:0}}
+.comic{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.panel{background:radial-gradient(circle,#f5e6c0 40%,#d9bf86);border:4px solid var(--ink);min-height:230px;padding:8px;cursor:pointer;position:relative;display:flex;flex-direction:column;justify-content:space-between;transition:.25s;filter:sepia(.3)}
+.panel:hover{transform:rotate(-1deg) scale(1.02)}
+.panel .sc{font-size:3.2rem;text-align:center;text-shadow:3px 3px 0 #0003;padding:8px}
+.panel .cap{background:var(--ink);color:var(--beige);font-size:.75rem;padding:2px 6px;align-self:flex-start;letter-spacing:.05em}
+.hint{font-size:.8rem;text-align:center;color:#6b5a3a}
+.bub{display:none;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:5px 9px;margin:4px 0;font-size:.9rem}
+.bub b{color:var(--burg)}.panel.open .bub{display:block;animation:pop .3s}.panel.open .hint{display:none}
+.tl{display:flex;gap:8px;overflow-x:auto;padding:10px 0;border-bottom:6px dashed var(--ink);margin-bottom:10px}
+.tl button{flex:1;min-width:120px;background:var(--navy);color:var(--beige);border:2px solid var(--gold);border-radius:8px;padding:10px;cursor:pointer;font:inherit}
+.tl button span{display:block;font-size:1.8rem}.tl button.on{background:var(--burg)}
+.room{display:flex;gap:4px;margin:8px 0}.room i{flex:1;height:12px;background:#0003;border-radius:6px}.room i.d{background:var(--gold)}
+.pr{background:#0003;height:14px;border-radius:7px;overflow:hidden}.pr div{height:100%;background:linear-gradient(90deg,var(--burg),var(--gold));width:0;transition:.5s}
+select,input[type=text],textarea{font:inherit;padding:7px;border:1px solid var(--ink);border-radius:5px;width:100%;background:#fff;max-width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;margin:6px 0}
+.big{font-size:1.6rem;font-weight:bold}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.team{background:var(--navy);color:var(--beige);border-radius:8px;padding:10px;text-align:center;border:3px solid transparent}
+.team.sel{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}
+.team input{text-align:center;margin-bottom:6px}.team .pt{font-size:2.2rem;color:var(--gold)}
+.qbox{background:var(--navy);color:var(--beige);padding:20px;border-radius:8px;font-size:1.4rem;text-align:center;min-height:110px}
+.emo{font-size:1.6rem;background:#fff;border:2px solid #c9a22788;border-radius:8px;cursor:pointer;margin:2px;padding:2px 6px}.emo.on{border-color:var(--burg);background:#f3d9d9}
+.idiom{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--beige);border:3px double var(--gold);border-radius:10px;padding:14px;animation:pop .4s}
+.idiom .e{font-size:2.6rem}.idiom h4{margin:.2em 0;color:var(--gold);font-size:1.2rem}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style></head><body>
+<header><small>CASE FILE No. 2 · TEACH THE IDIOM!</small>
+<h1>🔍 The Case of the Pointless Delivery</h1>
+<div style="font-style:italic">Understanding idioms through history, culture and games</div></header>
+<nav id="nav"></nav>
+<main>
+<section class="sec paper" id="s1"><h2>1 · The Mystery Comic: What Happened in Newcastle?</h2>
+<div class="note">👩‍🏫 Teacher: let students click each panel to hear the characters. Read aloud in roles (Tom, Mary, Inspector Grey).</div>
+<div class="comic" id="comic"></div>
+<p><button class="b alt" onclick="document.querySelectorAll('.panel').forEach(p=>p.classList.add('open'))">Open all panels</button>
+<button class="b alt" onclick="document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'))">Close all</button></p>
+<h3>❓ Why was the man’s delivery unnecessary?</h3><p>Choose the ending you think is best.</p>
+<div class="opts" id="end"></div><div class="fb" id="endfb"></div></section>
+
+<section class="sec paper" id="s2"><h2>2 · Time Travel: Explore the History</h2>
+<div class="note">👩‍🏫 Teacher: ask students to guess before clicking. Then do the mini-quiz.</div>
+<div class="tl" id="tl"></div><div class="card" id="tld">👆 Click a period on the railway line.</div>
+<h3>🧠 Mini-quiz</h3><div id="q2"></div></section>
+
+<section class="sec paper" id="s3"><h2>3 · Cultural Detectives: Solve the Cases</h2>
+<div class="note">⚠️ These expressions are similar, but not exact equivalents. Each one uses a different picture and has its own history and tone.</div>
+<div id="q3"></div></section>
+
+<section class="sec paper" id="s4"><h2>4 · Escape from the Warehouse of Useless Things</h2>
+<div class="note">You are locked in a warehouse full of unnecessary deliveries. Solve 4 puzzles to escape! ⏱️ <b id="tm">00:00</b> <i>(No rush. The timer is just for fun.)</i></div>
+<div class="pr"><div id="pb"></div></div><div class="room" id="rm"></div><div id="esc"></div></section>
+
+<section class="sec paper" id="s5"><h2>5 · The Cultural Battle: Buzzer Competition</h2>
+<div class="note">👩‍🏫 Teacher: this page cannot hear your bell. Students press the real bell. You choose the team that rang first, then click ✔ or ✘.</div>
+<div id="bat"></div></section>
+
+<section class="sec paper" id="s6"><h2>6 · Create Your Own Idiom</h2>
+<p>Invent a modern idiom for doing something unnecessary. Need ideas? Click one:</p>
+<p id="ex"></p>
+<div class="card"><label>Your idiom<input type="text" id="c1" maxlength="60" placeholder="To bring Wi-Fi to a tech company"></label>
+<label>Literal meaning<input type="text" id="c2" maxlength="120" placeholder="Taking internet to a place full of internet"></label>
+<label>Figurative meaning<input type="text" id="c3" maxlength="120" placeholder="Doing something pointless where it is already available"></label>
+<p>Pick a picture:</p><div id="emo"></div>
+<button class="b" onclick="mk()">Make my idiom card</button> <button class="b alt" onclick="gal.innerHTML='';msg.textContent=''">Reset cards</button> <span id="msg" class="fb no"></span></div>
+<div class="gal" id="gal"></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),sc={};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function award(k,p){if(!(k in sc)){sc[k]=p;upd()}}
+function clr(pre){Object.keys(sc).forEach(k=>k.startsWith(pre)&&delete sc[k]);upd()}
+function upd(){$('#sc').textContent='⭐ '+Object.values(sc).reduce((a,b)=>a+b,0)}
+const names=['1 Comic','2 History','3 Detectives','4 Escape','5 Battle','6 Create'];
+$('#nav').innerHTML=names.map((n,i)=>`<button data-i="${i+1}">${n}</button>`).join('')+'<span id="sc">⭐ 0</span>';
+function go(i){document.querySelectorAll('.sec').forEach((s,j)=>s.classList.toggle('on',j+1==i));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.i==i));scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.i));
+
+/* generic quiz */
+function mcq(id,items,pre,label){let i=0,s=0;const box=$('#'+id);
+function show(){if(i>=items.length){box.innerHTML=`<div class="card" style="text-align:center"><div class="stamp">${s>=items.length*.7?'MYSTERY SOLVED':'CASE CLOSED'}</div><p class="big">Score: ${s} / ${items.length}</p><p>${s==items.length?'Perfect! You are a master detective! 🕵️':s>=items.length*.7?'Great work, detective!':'Good try. Read the clues again and play once more.'}</p><button class="b" id="rs">Play again</button></div>`;$('#rs').onclick=()=>{i=0;s=0;clr(pre);show()};return}
+const q=items[i];box.innerHTML=`<div class="card"><div class="hint" style="text-align:left">${label} ${i+1} of ${items.length} · Score ${s}</div><div style="font-size:3rem;text-align:center">${q.i||''}</div><p>${q.s}</p><div class="opts">${q.o.map((t,j)=>`<button data-j="${j}">${esc(t)}</button>`).join('')}</div><div class="fb"></div></div>`;
+box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const j=+b.dataset.j,ok=j==q.a;box.querySelectorAll('.opts button').forEach((x,k)=>{x.disabled=true;if(k==q.a)x.classList.add('ok')});if(!ok)b.classList.add('no');if(ok){s++;award(pre+i,10)}
+const f=box.querySelector('.fb');f.className='fb '+(ok?'ok':'no');f.innerHTML=(ok?'✅ Correct! +10 points. ':'❌ Not this one. ')+`<span style="font-weight:normal;color:var(--ink)">${q.w}</span><br><button class="b" id="nx">${i+1<items.length?'Next →':'See my score'}</button>`;$('#nx').onclick=()=>{i++;show()}})}
+show()}
+
+/* 1 comic */
+const P=[["🌫️⛏️🏭",'Newcastle, 1700s',[['Narrator','Smoke rises from the coal mines. It is a busy morning.']]],
+["🐴🛒⚫",'The stranger arrives',[['Tom','Coal! Fresh coal! Best price in England!']]],
+["😮👩‍🔧",'Mary is surprised',[['Mary','Coal? Here? Sir, look around you!']]],
+["🏔️⚫⚫⚫",'Black mountains',[['Tom','Why? I carried this coal for three days!'],['Mary','Our mines make thousands of tons.']]],
+["🕵️🔎",'Enter the inspector',[['Inspector Grey','Mr. Tom, this is Newcastle. Coal is our business.']]],
+["😂😂🚢",'The crowd laughs',[['Mary','We send coal to London by ship. And you sell coal to us?'],['Tom','Oh no…']]],
+["🤦☕🛒",'The surprising end',[['Inspector Grey','Case closed! You carried coals to Newcastle!'],['Tom','Then… can I buy a cup of tea instead?']]]];
+$('#comic').innerHTML=P.map((p,i)=>`<div class="panel" tabindex="0"><span class="cap">${i+1}. ${p[1]}</span><div class="sc">${p[0]}</div><div>${p[2].map(l=>`<div class="bub"><b>${l[0]}:</b> ${l[1]}</div>`).join('')}<div class="hint">👆 Click to read</div></div></div>`).join('');
+document.querySelectorAll('.panel').forEach(p=>{p.onclick=()=>p.classList.toggle('open');p.onkeydown=e=>{if(e.key=='Enter')p.click()}});
+const E=[["Ending A: Tom sells all his coal at a very high price.",0,"Not really. People in Newcastle can get coal easily and cheaply. Nobody needs Tom’s coal."],
+["Ending B: Tom learns that Newcastle already has plenty of coal. He takes his cart to a town with no mines.",1,"Yes! The delivery was unnecessary because Newcastle already had a lot of coal. Tom’s idea was pointless there."],
+["Ending C: The people buy the coal because they feel sorry for Tom.",0,"That is kind, but it does not explain the problem. The coal was still not needed."]];
+$('#end').innerHTML=E.map((e,i)=>`<button data-i="${i}">${e[0]}</button>`).join('');
+document.querySelectorAll('#end button').forEach(b=>b.onclick=()=>{const e=E[b.dataset.i],f=$('#endfb');f.className='fb '+(e[1]?'ok':'no');f.innerHTML=(e[1]?'<span class="stamp">MYSTERY SOLVED</span> +10 ':'❌ ')+e[2];if(e[1])award('c1',10)});
+
+/* 2 timeline */
+const T=[["⛏️","Medieval Newcastle","1200s–1400s","People dug coal near the River Tyne. Newcastle used the river to move coal to other towns.","In 1239 King Henry III gave Newcastle people the right to dig coal. This is one of the early records."],
+["🚢","Coal Exports Grow","1500s–1700s","Ships carried “sea coal” from the Tyne to London and to Europe. Newcastle became famous for coal.","Coal came by sea, so people called it “sea coal”."],
+["🚂","Industrial Revolution","1700s–1800s","Steam engines, factories and railways needed more coal. Newcastle was an important engineering city too.","Robert Stephenson’s locomotive factory opened in Newcastle in 1823."],
+["📜","An Idiom is Born","from the 1500s","Because Newcastle was famous for coal, people used it as a joke: bringing coal there is pointless. The phrase appears in print from the 16th century.","The idiom keeps a picture of old British trade in everyday language."],
+["🌉","Modern Newcastle","today","The deep coal mines in the area closed in the 20th century. Today Newcastle is known for universities, culture and the Quayside.","The idiom is still used, even by people who never saw a coal mine."]];
+$('#tl').innerHTML=T.map((t,i)=>`<button data-i="${i}"><span>${t[0]}</span>${t[1]}</button>`).join('');
+document.querySelectorAll('#tl button').forEach(b=>b.onclick=()=>{const t=T[b.dataset.i];document.querySelectorAll('#tl button').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#tld').innerHTML=`<h3>${t[0]} ${t[1]} <small>(${t[2]})</small></h3><p>${t[3]}</p><p class="note">💡 Fun fact: ${t[4]}</p>`;award('t'+b.dataset.i,2)});
+mcq('q2',[{s:'Which river is important for Newcastle’s coal trade?',o:['The Thames','The Tyne','The Severn'],a:1,w:'Ships took coal down the River Tyne.'},
+{s:'Where did much “sea coal” go?',o:['To London','To the Sahara','To Tula'],a:0,w:'Ships carried coal from the Tyne to London and Europe.'},
+{s:'What did the Industrial Revolution need more of?',o:['Coal and engines','Samovars','Fish'],a:0,w:'Factories, steam engines and trains used lots of coal.'},
+{s:'Why is “carry coals to Newcastle” funny?',o:['Coal is very rare there','Newcastle already had a lot of coal','Newcastle has no roads'],a:1,w:'Newcastle was famous for coal, so bringing more was pointless.'}],'q2','Question');
+
+/* 3 cases */
+const I=['To carry coals to Newcastle (English)','Ехать в Тулу со своим самоваром (Russian)','Суға балық сату (Kazakh)','Орманға отын тасу (Kazakh)'];
+mcq('q3',[
+{i:'🧳⚫🏙️',s:'Case 1. A tourist visits Newcastle. He proudly brings a big bag of coal as a present for his hosts.',o:I,a:0,w:'The picture is exactly the same as the English idiom: coal goes to Newcastle.'},
+{i:'🫖🏭',s:'Case 2. A visitor goes to a samovar factory in Tula. He brings his own samovar to show the workers.',o:I,a:1,w:'Tula is historically famous for samovars. The Russian idiom uses this place and object.'},
+{i:'🌲🪵',s:'Case 3. Ali walks into a thick forest. He is carrying a heavy bundle of firewood.',o:I,a:3,w:'Wood goes into a place full of wood. The Kazakh idiom uses a nature image.'},
+{i:'🐟🐟🛶',s:'Case 4. A seller comes to a fishing village. Everybody there already has too much fish. He tries to sell more fish.',o:I,a:2,w:'Fish are sold to the place where fish live. The Kazakh idiom “selling fish to water” fits best.'},
+{i:'📖🏛️',s:'Case 5. A student buys a dictionary as a gift for her teacher. The teacher has a whole library of dictionaries.',o:I,a:0,w:'Best match: the English idiom is often used for gifts and everyday actions. Other expressions can also work, but the tone and image are different.'},
+{i:'💧🏞️',s:'Case 6. Someone pours a bucket of water into a big lake.',o:I,a:3,w:'Nature images fit best here: adding something to a place full of it. The firewood idiom is the closest nature picture. Many languages have similar ideas.'}],'q3','Case');
+
+/* 4 escape */
+const M=['Do something pointless: bring a thing to a place full of it','Start a friendly conversation','Something very easy'];
+const C=['English','Russian','Kazakh'];
+const R=[{t:'Room 1: The Meaning Door',h:'Think: which idiom is about doing something pointless?',it:[['Carry coals to Newcastle',M,M[0]],['Break the ice',M,M[1]],['A piece of cake',M,M[2]]]},
+{t:'Room 2: The Picture Vault',h:'Tula is famous for samovars. Newcastle is famous for coal.',it:[['🫖 A samovar in Tula',C,'Russian'],['⚫ Coal in Newcastle',C,'English'],['🐟 Fish and water (суға балық сату)',C,'Kazakh']]},
+{t:'Room 3: The Missing Words',h:'Word bank: coals · Тулу · балық',it:[['To carry ___ to Newcastle',null,'coals'],['Ехать в ___ со своим самоваром',null,'тулу'],['Суға ___ сату',null,'балық']],bank:1},
+{t:'Room 4: The Last Door',h:'A shop owner sells pens. Think of “a place that already has plenty”.',it:[['Your friend brings a pen to the owner of a pen shop.',['Break the ice','Carry coals to Newcastle','A piece of cake'],'Carry coals to Newcastle'],['Someone brings coffee to a coffee shop.',['A piece of cake','Break the ice','Carry coals to Newcastle'],'Carry coals to Newcastle']]}];
+let rm=0,sec=0,tmr;
+function esStart(){clearInterval(tmr);sec=0;rm=0;tmr=setInterval(()=>{sec++;$('#tm').textContent=String(sec/60|0).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},1000);clr('e');rmShow()}
+function rmShow(){$('#pb').style.width=rm*25+'%';$('#rm').innerHTML=R.map((_,i)=>`<i class="${i<rm?'d':''}"></i>`).join('');const b=$('#esc');
+if(rm>=4){clearInterval(tmr);b.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:3rem">🚪🎉</div><div class="stamp">YOU ESCAPED!</div><p class="big">Congratulations, detective!</p><p>Time: ${$('#tm').textContent}. You learned that useless deliveries have many names in many cultures.</p><button class="b" id="again">Play again</button></div>`;$('#again').onclick=esStart;return}
+const r=R[rm];b.innerHTML=`<div class="card"><h3>🔒 ${r.t}</h3>${r.bank?'<p class="note">'+r.h+'</p>':''}${r.it.map((x,i)=>`<div class="row"><span>${x[0]}</span>${x[1]?`<select id="e${i}"><option value="">Choose…</option>${x[1].map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:`<input type="text" id="e${i}" autocomplete="off">`}</div>`).join('')}<button class="b" id="ck">Open the door 🔑</button> <button class="b alt" id="hn">💡 Clue</button><div class="fb" id="ef"></div></div>`;
+$('#hn').onclick=()=>$('#ef').innerHTML='<span style="font-weight:normal">💡 '+r.h+'</span>';
+$('#ck').onclick=()=>{let ok=0;r.it.forEach((x,i)=>{const v=$('#e'+i).value.trim().toLowerCase();if(v&&v==x[2].toLowerCase())ok++});const f=$('#ef');
+if(ok==r.it.length){f.className='fb ok';f.textContent='✅ The door opens!';award('e'+rm,10);setTimeout(()=>{rm++;rmShow()},900)}else{f.className='fb no';f.textContent=`❌ ${ok} of ${r.it.length} correct. Try again. You can use a clue!`}}}
+$('#esc').innerHTML='';esStart();
+</script>
+<script>
+/* 5 battle */
+const Q=[["Round 1: Guess the idiom",[["A cart of coal goes to a famous coal city in England.","To carry coals to Newcastle"],["Take your own samovar to the city of samovars.","Ехать в Тулу со своим самоваром"],["Sell fish to the place where fish live.","Суға балық сату"],["Carry wood into the forest.","Орманға отын тасу"],["Which English idiom is about a city in North East England?","To carry coals to Newcastle"]]],
+["Round 2: Which culture does this image come from?",[["🫖 + Tula","Russian"],["⛏️ + 🚂 + Newcastle","English"],["🐟 + 💧","Kazakh"],["🌲 + 🪵","Kazakh"],["🏭 Tula, city of samovars","Russian"]]],
+["Round 3: Explain the situation",[["A student brings a pen to a pen factory. Which idiom? Why?","Carry coals to Newcastle: the factory already has many pens."],["A man brings firewood into a forest. Which idiom? Why?","Орманға отын тасу: forests have a lot of wood."],["Someone brings coffee to a coffee shop. Explain it.","It is pointless: the place already has plenty of coffee."],["A tourist brings his own samovar to Tula. Which idiom?","Ехать в Тулу со своим самоваром"],["Are these idioms exactly the same? Explain.","No. They have the same idea, but different pictures, history and tone."]]]];
+const F=Q.flatMap((r,ri)=>r[1].map(q=>({r:r[0],q:q[0],a:q[1],ri})));
+let ts=[],ci=0,pick=-1,rev=0,nt=2;
+function setup(){nt=nt||2;ts=Array.from({length:nt},(_,i)=>({n:ts[i]?.n||'Team '+(i+1),p:0}));ci=0;pick=-1;rev=0;draw()}
+function sb(){return `<div class="teams">${ts.map((t,i)=>`<div class="team ${pick==i?'sel':''}"><input type="text" value="${esc(t.n)}" data-i="${i}" maxlength="20"><div class="pt">${t.p}</div><button class="b" data-b="${i}">🔔 Bell rang first</button></div>`).join('')}</div>`}
+function draw(){const b=$('#bat');
+if(ci>=F.length){const m=Math.max(...ts.map(t=>t.p)),w=ts.filter(t=>t.p==m);b.innerHTML=sb()+`<div class="card" style="text-align:center"><div class="stamp">${w.length>1?'A TIE!':'WINNER'}</div><p class="big">🏆 ${w.map(t=>esc(t.n)).join(' & ')} (${m} points)</p><button class="b" id="rst">Restart</button></div>`;$('#rst').onclick=()=>{ts=[];setup()};bind();return}
+const f=F[ci];b.innerHTML=`<p>Teams: <select id="nt" style="width:auto"><option value="2">2</option><option value="3">3</option></select></p>${sb()}<div class="card"><b>${f.r}</b> · Question ${ci%5+1} of 5 (${ci+1}/15)<div class="qbox">${f.q}</div>${rev?`<p class="note">✅ Answer: ${f.a}</p>`:''}<button class="b alt" id="sh">👁️ Show answer</button> <button class="b" id="ok" ${pick<0?'disabled':''}>✔ Correct (+10)</button> <button class="b" id="bad" ${pick<0?'disabled':''} style="background:#b3261e">✘ Incorrect (0)</button> <button class="b alt" id="sk">Skip →</button><p class="hint" style="text-align:left">Choose the team first. Correct: +10 points. Incorrect: no points; use “Bell” again for another team.</p></div><button class="b alt" id="rst">↺ Restart game</button>`;
+$('#nt').value=nt;$('#nt').onchange=e=>{nt=+e.target.value;setup()};
+$('#sh').onclick=()=>{rev=1;draw()};$('#ok').onclick=()=>{ts[pick].p+=10;ci++;pick=-1;rev=0;draw()};$('#bad').onclick=()=>{pick=-1;draw()};$('#sk').onclick=()=>{ci++;pick=-1;rev=0;draw()};$('#rst').onclick=()=>{ts=[];setup()};bind()}
+function bind(){document.querySelectorAll('.team input').forEach(i=>i.oninput=()=>ts[i.dataset.i].n=i.value);document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{pick=+b.dataset.b;draw()})}
+setup();
+/* 6 create */
+const EM=['📱','☕','💡','🔌','📶','🌊','🍕','📚','🎧','🌳','🚗','🧊'];let em='';
+$('#emo').innerHTML=EM.map(e=>`<button class="emo">${e}</button>`).join('');
+document.querySelectorAll('.emo').forEach(b=>b.onclick=()=>{em=b.textContent;document.querySelectorAll('.emo').forEach(x=>x.classList.toggle('on',x==b))});
+[['To bring Wi-Fi to a tech company','Taking internet to a place full of internet','Doing something pointless where it is already available','📶'],['To bring coffee to a coffee shop','Carrying coffee into a café','Giving something to a place that has plenty','☕'],['To bring a charger to a charging station','Carrying a charger to a place full of chargers','Making an unnecessary effort','🔌']].forEach(x=>{const b=document.createElement('button');b.className='b alt';b.textContent=x[0];b.onclick=()=>{c1.value=x[0];c2.value=x[1];c3.value=x[2];em=x[3];document.querySelectorAll('.emo').forEach(e=>e.classList.toggle('on',e.textContent==em))};$('#ex').appendChild(b)});
+function mk(){const a=c1.value.trim(),l=c2.value.trim(),f=c3.value.trim();if(!a||!l||!f||!em){msg.textContent='Please fill in all fields and choose a picture.';return}msg.textContent='';
+const d=document.createElement('div');d.className='idiom';d.innerHTML=`<div class="e">${em}</div><h4>${esc(a)}</h4><p>🔤 <b>Literal:</b> ${esc(l)}</p><p>💭 <b>Figurative:</b> ${esc(f)}</p><span class="stamp" style="font-size:.8rem;color:var(--gold);border-color:var(--gold)">NEW IDIOM</span>`;gal.prepend(d);award('n'+gal.children.length,5);c1.value=c2.value=c3.value=''}
+go(1);
+</script>
+</body></html>
